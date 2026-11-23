@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Button, Container, Form, Nav, Navbar, NavDropdown } from 'react-bootstrap'
 import "bootstrap-icons/font/bootstrap-icons.css";
 import logoRecetas from '../assets/logo.png'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 
 // Layout principal: cabecera, contenido de las rutas y pie de página.
 export default function Layout() {
   const { usuario, esAdmin, cerrarSesion } = useAuth()
+  const esCatalogo = useLocation().pathname === '/'
   const navegar = useNavigate()
   const [busqueda, setBusqueda] = useState('')
 
@@ -34,7 +35,7 @@ export default function Layout() {
           --recetas-tinta: #243129;
           --recetas-suave: #f5f8f6;
         }
-        .app-shell { min-height: 100vh; display: flex; flex-direction: column; background: #fff; }
+        .app-shell { min-height: 100vh; display: flex; flex-direction: column; background: #e9f2ec; }
         .app-header { position: sticky; top: 0; z-index: 1030; background: #fff; box-shadow: 0 2px 14px rgba(24, 49, 34, .08); }
         .app-navbar { min-height: 70px; background: #fff; }
         .app-brand { color: var(--recetas-verde) !important; font-weight: 800; letter-spacing: -.02em; }
@@ -117,20 +118,24 @@ export default function Layout() {
         </Navbar>
       </header>
 
-      <Container as="main" className="app-main" id="contenido-principal">
+      <Container
+        as="main"
+        className={`app-main${esCatalogo ? ' app-main-catalogo' : ''}`}
+        id="contenido-principal"
+      >
         <Outlet />
       </Container>
 
       <footer className="app-footer" aria-label="Pie de página">
-        <Container className="py-5">
+        <Container className="py-4">
           <div className="row g-4">
             <div className="col-12 col-lg-5">
               <div className="footer-brand d-flex align-items-center gap-2 mb-3">
                 <img
                   src={logoRecetas}
                   alt="Logo Recetas"
-                  width="100"
-                  height="100"
+                  width="64"
+                  height="64"
                   className="rounded object-fit-contain bg-white p-1"
                 />
                 <div className="d-flex flex-column lh-1">

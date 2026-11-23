@@ -38,6 +38,8 @@ Son credenciales de desarrollo. Los valores por defecto de la base y del JWT est
 
 ## Base de datos
 - Fuente de verdad: los scripts de `db/` (no hay migraciones de EF Core).
+- Si la base ya existía antes del cambio de `busqueda_id` a `id_busqueda`, aplicar una sola vez:
+  `docker compose exec db psql -U recetas -d recetas_db -f /seeds/06_migracion_id_busqueda.sql`
 - `db/05_seed_themealdb_es.sql`: **40 recetas de TheMealDB traducidas al español** (datos en `db/data/themealdb_es.json`; se regenera con `node db/data/generar_seed.mjs`). Se carga solo al crear la base; en una base ya creada:
   `docker compose exec db psql -U recetas -d recetas_db -f /seeds/05_seed_themealdb_es.sql`
 - `db/04_seed_pruebas.sql` es opcional (recetas para probar casos de falla):

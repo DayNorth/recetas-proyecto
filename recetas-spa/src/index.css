@@ -1,6 +1,29 @@
 /* Lo demás lo da Bootstrap; aquí solo lo propio. */
+.catalogo-hero { margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5); }
+.app-main.app-main-catalogo.container { padding-top: 1rem; padding-bottom: 2rem; }
+/* Ancho global: aprovecha pantallas grandes (antes tope de 1320 px) */
+@media (min-width: 1400px) {
+  .app-header .container, .app-main.container, .app-footer .container { max-width: min(1680px, 94vw); }
+}
+.rejilla-recetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+.filtros-panel { position: static; }
+@media (min-width: 992px) { .filtros-panel { position: sticky; top: 90px; } }
+.auth-imagen { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.55)), url('/images/hero-recetas.jpg') center / cover; min-height: 480px; }
+.catalogo-page .container { max-width: 100%; }
 .portada { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .portada-vacia { display: flex; align-items: center; justify-content: center; font-size: 3rem; background: #f1f3f5; }
 .miniatura { width: 72px; height: 72px; object-fit: cover; }
 .miniatura-card { height: 100px; object-fit: cover; }
 .foto-perfil { width: 120px; height: 120px; object-fit: cover; font-size: 3rem; }
+
+/* Color y profundidad: fondo verde suave, superficies blancas con borde y sombra */
+.app-main .card { border-color: #d3e3d9; box-shadow: 0 2px 8px rgba(24, 49, 34, .07); }
+.app-main h1.h3 { color: var(--recetas-verde-oscuro, #146c43); border-left: 5px solid var(--recetas-verde, #198754); padding-left: .75rem; }
+.app-main .table-responsive { background: #fff; border-radius: .75rem; padding: .5rem; box-shadow: 0 2px 8px rgba(24, 49, 34, .07); }
+.catalogo-categorias .rounded-circle { background: #dcefe3 !important; }
+.catalogo-categorias button:hover .rounded-circle { background: #c4e3d0 !important; }
+.catalogo-resultados h2.h3 { color: var(--recetas-verde-oscuro, #146c43); }
+.detalle-receta .panel { border-top: 4px solid var(--receta-verde); background: #fff; }
+.detalle-receta .dato { background: #f0f8f3; border-color: #cfe5d8; }
+.detalle-receta h2.h4 { color: var(--recetas-verde-oscuro, #146c43); }
+.detalle-receta .hero-img { box-shadow: 0 .5rem 1.5rem rgba(24, 49, 34, .18); }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { api, urlArchivo } from '../api/client.js'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -74,11 +74,12 @@ function Multimedia({ recetaId }) {
   }
 
   return (
-    <section>
+    <section className="bg-white rounded-4 shadow-sm p-4">
       <h2 className="h5">Imágenes, documentos y videos</h2>
       {cargando && !datos && <Cargando />}
       {error && <ErrorCarga error={error} />}
       {datos?.multimedia.length === 0 && <p className="text-muted">Aún no hay archivos (máximo 10).</p>}
+      <Row className="g-4"><Col xl={8}>
       <div className="d-flex flex-wrap gap-3 mb-3">
         {datos?.multimedia.map((m) => (
           <Card key={m.multimediaId} style={{ width: 180 }}>
@@ -99,6 +100,7 @@ function Multimedia({ recetaId }) {
         ))}
       </div>
 
+      </Col><Col xl={4}>
       <Form onSubmit={agregar}>
         <h3 className="h6">Agregar</h3>
         <Form.Group className="mb-2" controlId="mm-archivo">
@@ -116,6 +118,7 @@ function Multimedia({ recetaId }) {
         </Form.Group>
         <Button type="submit" disabled={enviando || (!archivo && !video.trim())}>Agregar</Button>
       </Form>
+      </Col></Row>
     </section>
   )
 }

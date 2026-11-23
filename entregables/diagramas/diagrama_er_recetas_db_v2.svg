@@ -174,7 +174,7 @@
 <polygon fill="#ffffff" stroke="transparent" points="722,-1722.2555 722,-1846.2555 918,-1846.2555 918,-1722.2555 722,-1722.2555"/>
 <polygon fill="#b06000" stroke="transparent" points="723,-1825.2555 723,-1845.2555 917,-1845.2555 917,-1825.2555 723,-1825.2555"/>
 <text text-anchor="start" x="781" y="-1832.8555" font-family="DejaVu Sans" font-weight="bold" font-size="13.00" fill="#ffffff">busquedas</text>
-<text text-anchor="start" x="726" y="-1815.2555" font-family="DejaVu Sans" font-weight="bold" font-size="10.00" fill="#000000">busqueda_id</text>
+<text text-anchor="start" x="726" y="-1815.2555" font-family="DejaVu Sans" font-weight="bold" font-size="10.00" fill="#000000">id_busqueda</text>
 <text text-anchor="start" x="831" y="-1814.5555" font-family="DejaVu Sans" font-size="9.00" fill="#555555">bigint</text>
 <text text-anchor="start" x="898" y="-1815.2555" font-family="DejaVu Sans" font-weight="bold" font-size="10.00" fill="#b06000">PK</text>
 <text text-anchor="start" x="726" y="-1797.2555" font-family="DejaVu Sans" font-size="10.00" fill="#000000">usuario_id</text>
@@ -577,7 +577,7 @@
 <text text-anchor="start" x="1500.5" y="-1771.2555" font-family="DejaVu Sans" font-size="10.00" fill="#000000">usuario_id</text>
 <text text-anchor="start" x="1568.5" y="-1771.5555" font-family="DejaVu Sans" font-size="9.00" fill="#555555">integer</text>
 <text text-anchor="start" x="1633.5" y="-1772.2555" font-family="DejaVu Sans" font-weight="bold" font-size="10.00" fill="#b06000">FK</text>
-<text text-anchor="start" x="1500.5" y="-1754.2555" font-family="DejaVu Sans" font-size="10.00" fill="#000000">busqueda_id</text>
+<text text-anchor="start" x="1500.5" y="-1754.2555" font-family="DejaVu Sans" font-size="10.00" fill="#000000">id_busqueda</text>
 <text text-anchor="start" x="1568.5" y="-1754.5555" font-family="DejaVu Sans" font-size="9.00" fill="#555555">bigint</text>
 <text text-anchor="start" x="1633.5" y="-1755.2555" font-family="DejaVu Sans" font-weight="bold" font-size="10.00" fill="#b06000">FK</text>
 <text text-anchor="start" x="1500.5" y="-1737.2555" font-family="DejaVu Sans" font-size="10.00" fill="#000000">fecha</text>

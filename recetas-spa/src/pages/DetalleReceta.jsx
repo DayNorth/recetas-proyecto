@@ -91,8 +91,8 @@ function Contenido({ receta }) {
     <article className="detalle-receta pb-5">
       <style>{`
         .detalle-receta { --receta-verde:#198754; --receta-suave:#f4faf6; }
-        .detalle-receta .hero-img { width:100%; height:390px; object-fit:cover; }
-        .detalle-receta .portada-vacia { min-height:390px; display:grid; place-items:center; background:#f1f3f5; font-size:5rem; }
+        .detalle-receta .hero-img { width:100%; height:440px; object-fit:cover; }
+        .detalle-receta .portada-vacia { min-height:440px; display:grid; place-items:center; background:#f1f3f5; font-size:5rem; }
         .detalle-receta .dato { height:100%; padding:.85rem; border:1px solid #e5e7eb; border-radius:.75rem; background:#fff; }
         .detalle-receta .dato-label { display:block; color:#6c757d; font-size:.78rem; margin-bottom:.15rem; }
         .detalle-receta .panel { border:0; border-radius:1rem; box-shadow:0 .25rem 1rem rgba(0,0,0,.07); }
@@ -145,27 +145,27 @@ function Contenido({ receta }) {
           {receta.descripcion && <p className="lead fs-6">{receta.descripcion}</p>}
 
           <Row className="g-2 my-3">
-            <Col xs={6} md={4}>
+            <Col xs={6} md={3}>
               <div className="dato">
                 <span className="dato-label"><i className="bi bi-clock me-1" aria-hidden="true"></i>Preparación</span>
                 <strong>{receta.tiempoPrepMin} min</strong>
               </div>
             </Col>
             {receta.tiempoCoccionMin != null && (
-              <Col xs={6} md={4}>
+              <Col xs={6} md={3}>
                 <div className="dato">
                   <span className="dato-label"><i className="bi bi-fire me-1" aria-hidden="true"></i>Cocción</span>
                   <strong>{receta.tiempoCoccionMin} min</strong>
                 </div>
               </Col>
             )}
-            <Col xs={6} md={4}>
+            <Col xs={6} md={3}>
               <div className="dato">
                 <span className="dato-label"><i className="bi bi-people me-1" aria-hidden="true"></i>Porciones</span>
                 <strong>{porciones}</strong>
               </div>
             </Col>
-            <Col xs={6} md={4}>
+            <Col xs={6} md={3}>
               <div className="dato">
                 <span className="dato-label"><i className="bi bi-bar-chart me-1" aria-hidden="true"></i>Dificultad</span>
                 <strong>{receta.dificultad}</strong>
@@ -193,6 +193,8 @@ function Contenido({ receta }) {
       </Row>
 
       <Row className="g-4 mt-3">
+        <Col xl={8}>
+      <Row className="g-4">
         <Col md={5}>
           <Card className="panel h-100"><Card.Body className="p-4">
             <div className="d-flex justify-content-between align-items-center gap-3 mb-3">
@@ -240,12 +242,16 @@ function Contenido({ receta }) {
         </section>
       )}
 
-      <Comentarios recetaId={receta.recetaId} miCalificacion={receta.miCalificacion} esAutor={esAutor} />
+        </Col>
+        <Col xl={4}>
+          <div className="mt-4 mt-xl-0"><Comentarios recetaId={receta.recetaId} miCalificacion={receta.miCalificacion} esAutor={esAutor} /></div>
+        </Col>
+      </Row>
 
       {relacionadas.length > 0 && (
         <section className="mt-5">
           <div className="d-flex justify-content-between align-items-center mb-3"><h2 className="h4 mb-0">Recetas relacionadas</h2><Link to="/recetas" className="text-success">Ver más recetas →</Link></div>
-          <Row className="g-3">{relacionadas.map((r) => <Col sm={6} lg={3} key={r.recetaId}><TarjetaReceta receta={r} /></Col>)}</Row>
+          <Row className="g-3">{relacionadas.map((r) => <Col sm={6} lg={3} xxl={2} key={r.recetaId}><TarjetaReceta receta={r} /></Col>)}</Row>
         </section>
       )}
     </article>
@@ -432,7 +438,7 @@ function Comentarios({ recetaId, miCalificacion, esAutor }) {
   }
 
   return (
-    <section className="mt-5" aria-labelledby="titulo-comentarios">
+    <section aria-labelledby="titulo-comentarios">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h2 id="titulo-comentarios" className="h4 mb-0">
           Comentarios {datos && <small className="text-muted">({datos.total})</small>}

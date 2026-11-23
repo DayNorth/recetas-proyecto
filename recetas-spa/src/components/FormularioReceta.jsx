@@ -71,13 +71,15 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
   const hayErroresPorCampo = error && Object.keys(error.errores).length > 0
 
   return (
-    <Form onSubmit={enviar} noValidate>
+    <Form onSubmit={enviar} noValidate className="bg-white rounded-4 shadow-sm p-4">
       {error && (
         <Alert variant="danger">
           {hayErroresPorCampo ? 'Revise los campos marcados.' : error.message}
         </Alert>
       )}
 
+      <Row className="g-4">
+      <Col xl={7}>
       <Campo id="titulo" etiqueta="Título" error={errorDe(error, 'titulo')}>
         <Form.Control value={f.titulo} onChange={poner('titulo')} maxLength={120} />
       </Campo>
@@ -85,7 +87,7 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
         <Form.Control as="textarea" rows={3} value={f.descripcion} onChange={poner('descripcion')} maxLength={2000} />
       </Campo>
       <Row>
-        <Col sm={6} lg={3}>
+        <Col sm={6} xxl={3}>
           <Campo id="categoriaId" etiqueta="Categoría" error={errorDe(error, 'categoriaId')}>
             <Form.Select value={f.categoriaId} onChange={poner('categoriaId')}>
               <option value="">Elija…</option>
@@ -93,7 +95,7 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
             </Form.Select>
           </Campo>
         </Col>
-        <Col sm={6} lg={3}>
+        <Col sm={6} xxl={3}>
           <Campo id="dificultadId" etiqueta="Dificultad" error={errorDe(error, 'dificultadId')}>
             <Form.Select value={f.dificultadId} onChange={poner('dificultadId')}>
               <option value="">Elija…</option>
@@ -101,12 +103,12 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
             </Form.Select>
           </Campo>
         </Col>
-        <Col sm={6} lg={3}>
+        <Col sm={6} xxl={3}>
           <Campo id="tiempoPrepMin" etiqueta="Tiempo (min)" error={errorDe(error, 'tiempoPrepMin')}>
             <Form.Control type="number" min={1} value={f.tiempoPrepMin} onChange={poner('tiempoPrepMin')} />
           </Campo>
         </Col>
-        <Col sm={6} lg={3}>
+        <Col sm={6} xxl={3}>
           <Campo id="porcionesBase" etiqueta="Porciones" error={errorDe(error, 'porcionesBase')}>
             <Form.Control type="number" min={1} max={1000} value={f.porcionesBase} onChange={poner('porcionesBase')} />
           </Campo>
@@ -154,6 +156,8 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
         </Button>
       </fieldset>
 
+      </Col>
+      <Col xl={5}>
       <fieldset className="mb-3">
         <legend className="h6">Pasos</legend>
         {errorDe(error, 'pasos') && <div className="text-danger small mb-1" role="alert">{errorDe(error, 'pasos')}</div>}
@@ -179,6 +183,8 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
       )}
 
       <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : textoBoton}</Button>
+      </Col>
+      </Row>
     </Form>
   )
 }
