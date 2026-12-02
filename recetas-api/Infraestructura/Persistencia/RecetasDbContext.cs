@@ -78,7 +78,7 @@ public partial class RecetasDbContext : DbContext
 
             entity.HasIndex(e => e.Termino, "idx_busquedas_termino");
 
-            entity.Property(e => e.BusquedaId).HasColumnName("busqueda_id");
+            entity.Property(e => e.BusquedaId).HasColumnName("id_busqueda");
             entity.Property(e => e.CantidadResultados).HasColumnName("cantidad_resultados");
             entity.Property(e => e.CategoriaId).HasColumnName("categoria_id");
             entity.Property(e => e.Fecha)
@@ -730,14 +730,14 @@ public partial class RecetasDbContext : DbContext
 
             entity.ToTable("visitas_receta");
 
-            entity.HasIndex(e => e.BusquedaId, "idx_visitas_busqueda").HasFilter("(busqueda_id IS NOT NULL)");
+            entity.HasIndex(e => e.BusquedaId, "idx_visitas_busqueda").HasFilter("(id_busqueda IS NOT NULL)");
 
             entity.HasIndex(e => e.Fecha, "idx_visitas_fecha");
 
             entity.HasIndex(e => e.RecetaId, "idx_visitas_receta");
 
             entity.Property(e => e.VisitaId).HasColumnName("visita_id");
-            entity.Property(e => e.BusquedaId).HasColumnName("busqueda_id");
+            entity.Property(e => e.BusquedaId).HasColumnName("id_busqueda");
             entity.Property(e => e.Fecha)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnName("fecha");

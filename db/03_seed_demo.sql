@@ -243,9 +243,9 @@ BEGIN
     FROM sel s JOIN tmp_terminos t ON t.id = s.tid
     ORDER BY 5;
 
-    -- Visitas que nacen de una búsqueda con resultados (80 %): llenan busqueda_id
-    INSERT INTO visitas_receta (receta_id, usuario_id, busqueda_id, fecha)
-    SELECT t.receta_id, b.usuario_id, b.busqueda_id, b.fecha + interval '1 minute'
+    -- Visitas que nacen de una búsqueda con resultados (80 %): llenan id_busqueda
+    INSERT INTO visitas_receta (receta_id, usuario_id, id_busqueda, fecha)
+    SELECT t.receta_id, b.usuario_id, b.id_busqueda, b.fecha + interval '1 minute'
     FROM busquedas b JOIN tmp_terminos t ON t.termino = b.termino
     WHERE t.receta_id IS NOT NULL AND random() < 0.8;
 

@@ -113,7 +113,8 @@ export default function AdminReportes() {
           </Card.Body></Card>
 
           {resultado.filas.length === 0 ? <p className="text-muted">Sin datos en este rango.</p> : (
-            <>
+            <Row className="g-3">
+              <Col xl={datosGrafico.length > 0 ? 6 : 12}>
               {datosGrafico.length > 0 && (
                 <div className="mb-3">
                   {numericas.length > 1 && (
@@ -121,7 +122,7 @@ export default function AdminReportes() {
                       {numericas.map((c) => <option key={c.campo} value={c.campo}>{c.titulo}</option>)}
                     </Form.Select>
                   )}
-                  <div style={{ width: '100%', height: 280 }} role="img" aria-label={`Gráfico de ${resultado.titulo}`}>
+                  <div style={{ width: '100%', height: 340 }} role="img" aria-label={`Gráfico de ${resultado.titulo}`}>
                     <ResponsiveContainer>
                       <Grafico data={datosGrafico}>
                         <CartesianGrid strokeDasharray="3 3" />
@@ -136,6 +137,8 @@ export default function AdminReportes() {
                   </div>
                 </div>
               )}
+              </Col>
+              <Col xl={datosGrafico.length > 0 ? 6 : 12}>
               <div className="table-responsive">
                 <Table size="sm" striped>
                   <thead><tr>{resultado.columnas.map((c) => <th key={c.campo} className={c.tipo === 'texto' ? '' : 'text-end'}>{c.titulo}</th>)}</tr></thead>
@@ -146,7 +149,8 @@ export default function AdminReportes() {
                   </tbody>
                 </Table>
               </div>
-            </>
+              </Col>
+            </Row>
           )}
         </>
       )}

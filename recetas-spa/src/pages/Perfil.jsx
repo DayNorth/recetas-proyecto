@@ -44,7 +44,7 @@ export default function Perfil() {
     <>
       <h1 className="h3 mb-3">Mi perfil</h1>
       <Row className="g-4">
-        <Col md={4}>
+        <Col md={4} xl={3}>
           <Card><Card.Body className="text-center">
             {usuario.fotoPerfil
               ? <img src={urlArchivo(usuario.fotoPerfil)} alt="Foto de perfil" className="rounded-circle foto-perfil mb-3" />
@@ -58,18 +58,24 @@ export default function Perfil() {
             </Form>
           </Card.Body></Card>
         </Col>
-        <Col md={8}>
+        <Col md={8} xl={9}>
           {error && !Object.keys(error.errores).length && <Alert variant="danger">{error.message}</Alert>}
           <Form onSubmit={guardar} noValidate>
             <Campo id="correo" etiqueta="Correo" ayuda="El correo no se puede cambiar.">
               <Form.Control value={usuario.correo} readOnly plaintext={false} disabled />
             </Campo>
-            <Campo id="nombre" etiqueta="Nombre" error={errorDe(error, 'nombre')}>
-              <Form.Control value={f.nombre} onChange={poner('nombre')} maxLength={60} />
-            </Campo>
-            <Campo id="apellidos" etiqueta="Apellidos" error={errorDe(error, 'apellidos')}>
-              <Form.Control value={f.apellidos} onChange={poner('apellidos')} maxLength={80} />
-            </Campo>
+            <Row>
+              <Col md={6}>
+                <Campo id="nombre" etiqueta="Nombre" error={errorDe(error, 'nombre')}>
+                  <Form.Control value={f.nombre} onChange={poner('nombre')} maxLength={60} />
+                </Campo>
+              </Col>
+              <Col md={6}>
+                <Campo id="apellidos" etiqueta="Apellidos" error={errorDe(error, 'apellidos')}>
+                  <Form.Control value={f.apellidos} onChange={poner('apellidos')} maxLength={80} />
+                </Campo>
+              </Col>
+            </Row>
             <Campo id="descripcion" etiqueta="Acerca de mí" error={errorDe(error, 'descripcion')}>
               <Form.Control as="textarea" rows={3} value={f.descripcion} onChange={poner('descripcion')} maxLength={300} />
             </Campo>

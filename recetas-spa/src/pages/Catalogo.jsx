@@ -131,22 +131,55 @@ export default function Catalogo() {
     setParams({})
   }
 
+  const panelFiltros = (
+    <aside className="filtros-panel card shadow-sm p-3" aria-label="Filtros">
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h2 className="h6 fw-bold mb-0"><i className="bi bi-funnel me-1" aria-hidden="true" />Filtros</h2>
+        <Button variant="link" size="sm" className="p-0 text-success text-decoration-none" onClick={limpiar}>Limpiar</Button>
+      </div>
+      <Form.Group className="mb-3" controlId="f-dificultad">
+        <Form.Label className="small text-muted mb-1">Dificultad</Form.Label>
+        <Form.Select value={params.get('dificultadId') ?? ''} onChange={(e) => poner({ dificultadId: e.target.value })}>
+          <option value="">Todas</option>
+          {dificultades.datos?.map((d) => <option key={d.dificultadId} value={d.dificultadId}>{d.nombre}</option>)}
+        </Form.Select>
+      </Form.Group>
+      <Form.Group className="mb-3" controlId="f-tiempo">
+        <Form.Label className="small text-muted mb-1">Tiempo máximo</Form.Label>
+        <Form.Select value={params.get('tiempoMax') ?? ''} onChange={(e) => poner({ tiempoMax: e.target.value })}>
+          <option value="">Cualquiera</option>
+          {[15, 30, 60, 120].map((m) => <option key={m} value={m}>Hasta {m} min</option>)}
+        </Form.Select>
+      </Form.Group>
+      <div>
+        <label className="form-label small text-muted mb-1">Ingrediente</label>
+        <InputIngrediente
+          valor={ingrediente}
+          onCambio={setIngrediente}
+          onSeleccion={agregarIngrediente}
+          placeholder="Ingrediente..."
+          aria-label="Filtrar por ingrediente"
+        />
+      </div>
+    </aside>
+  )
+
   return (
-    <>
+    <div className="catalogo-page">
       {/* ==================================================
           HERO
       ================================================== */}
 
-      <div className="position-relative overflow-hidden bg-dark text-white py-4">
+      <div className="catalogo-hero position-relative overflow-hidden bg-dark text-white py-3">
         <img
           src="/images/hero-recetas.jpg"
           alt="Recetas"
           className="position-absolute top-0 start-0 w-100 h-100 object-fit-cover opacity-50 z-0"
         />
-        <Container className="position-relative z-2 py-lg-5">
+        <Container className="position-relative z-2 py-lg-3">
 
           <Row>
-            <Col lg={11} xl={10}>
+            <Col lg={12}>
 
               {/* Título */}
 
@@ -174,7 +207,7 @@ export default function Catalogo() {
             className="mb-3"
           >
             <Row>
-              <Col lg={8} xl={9}>
+              <Col lg={12} xl={9}>
 
                 <InputGroup
                   size="lg"
@@ -210,204 +243,6 @@ export default function Catalogo() {
             </Row>
           </Form>
 
-          {/* ==============================================
-              FILTROS PRINCIPALES
-          ============================================== */}
-
-          <Row className="g-3 mt-2">
-
-            {/* Categoría */}
-
-            <Col xs={12} sm={6} md={2}>
-
-              <InputGroup>
-
-                <InputGroup.Text
-                  className="
-                    bg-white
-                    border-0
-                    rounded-start-pill
-                    text-success
-                    ps-3
-                    pe-2
-                  "
-                >
-                  <i className="bi bi-grid" />
-                </InputGroup.Text>
-
-                <Form.Select
-                  aria-label="Categoría"
-                  value={params.get('categoriaId') ?? ''}
-                  onChange={(e) =>
-                    poner({
-                      categoriaId: e.target.value,
-                    })
-                  }
-                  className="
-                    bg-white
-                    border-0
-                    rounded-end-pill
-                    shadow-none
-                    ps-1
-                  "
-                >
-                  <option value="" hidden>
-                    Categoría
-                  </option>
-
-                  {categorias.datos?.map((c) => (
-                    <option
-                      key={c.categoriaId}
-                      value={c.categoriaId}
-                    >
-                      {c.nombre}
-                    </option>
-                  ))}
-                </Form.Select>
-
-              </InputGroup>
-
-            </Col>
-
-            {/* ========================================
-                DIFICULTAD
-              ======================================== */}
-
-            <Col xs={12} sm={6} md={2}>
-
-              <InputGroup>
-
-                <InputGroup.Text
-                  className="
-                    bg-white
-                    border-0
-                    rounded-start-pill
-                    text-success
-                    ps-3
-                    pe-2
-                  "
-                >
-                  <i className="bi bi-bar-chart" />
-                </InputGroup.Text>
-
-                <Form.Select
-                  aria-label="Dificultad"
-                  value={params.get('dificultadId') ?? ''}
-                  onChange={(e) =>
-                    poner({
-                      dificultadId: e.target.value,
-                    })
-                  }
-                  className="
-                    bg-white
-                    border-0
-                    rounded-end-pill
-                    shadow-none
-                    ps-1
-                  "
-                >
-                  <option value="" hidden>
-                    Dificultad
-                  </option>
-
-                  {dificultades.datos?.map((d) => (
-                    <option
-                      key={d.dificultadId}
-                      value={d.dificultadId}
-                    >
-                      {d.nombre}
-                    </option>
-                  ))}
-                </Form.Select>
-
-              </InputGroup>
-
-            </Col>
-
-            {/* ========================================
-                TIEMPO
-              ======================================== */}
-
-            <Col xs={12} sm={6} md={2}>
-
-              <InputGroup>
-
-                <InputGroup.Text
-                  className="
-                    bg-white
-                    border-0
-                    rounded-start-pill
-                    text-success
-                    ps-3
-                    pe-2
-                  "
-                >
-                  <i className="bi bi-clock" />
-                </InputGroup.Text>
-
-                <Form.Select
-                  aria-label="Tiempo máximo"
-                  value={params.get('tiempoMax') ?? ''}
-                  onChange={(e) =>
-                    poner({
-                      tiempoMax: e.target.value,
-                    })
-                  }
-                  className="
-                    bg-white
-                    border-0
-                    rounded-end-pill
-                    shadow-none
-                    ps-1
-                  "
-                >
-                  <option value="" hidden>
-                    Tiempo
-                  </option>
-
-                  {[15, 30, 60, 120].map((m) => (
-                    <option
-                      key={m}
-                      value={m}
-                    >
-                      Hasta {m} min
-                    </option>
-                  ))}
-                </Form.Select>
-
-              </InputGroup>
-
-            </Col>
-
-            {/* ========================================
-                INGREDIENTE
-              ======================================== */}
-
-            <Col xs={12} sm={6} md={3}>
-              <div className=" bg-white border-0 shadow-none rounded-pill px-4 w-100">
-
-                <InputIngrediente
-                  valor={ingrediente}
-                  onCambio={setIngrediente}
-                  onSeleccion={agregarIngrediente}
-                  placeholder="Ingrediente..."
-                  aria-label="Filtrar por ingrediente"
-                />
-
-              </div>
-            </Col>
-
-            {/* Limpiar */}
-            <Col xs="auto">
-              <Button
-                variant="outline-light"
-                className="rounded-pill px-3"
-                onClick={limpiar}
-              >
-                Limpiar
-              </Button>
-            </Col>
-          </Row>
         </Container>
       </div>
 
@@ -416,7 +251,7 @@ export default function Catalogo() {
           ================================================== */}
 
       <section className="bg-white border-bottom shadow-sm">
-        <Container className="py-3">
+        <Container className="catalogo-categorias py-2">
           {/* Lista de categorías */}
           <div
             className="
@@ -610,7 +445,10 @@ export default function Catalogo() {
           CONTENIDO
       ================================================== */}
 
-      <Container className="py-4">
+      <Container className="catalogo-resultados py-3">
+      <Row className="g-4">
+      <Col lg={4} xl={3} xxl={2}>{panelFiltros}</Col>
+      <Col lg={8} xl={9} xxl={10}>
 
         {/* ================================================
             INGREDIENTES SELECCIONADOS
@@ -743,10 +581,7 @@ export default function Catalogo() {
                     CATÁLOGO
                 ========================================== */}
 
-                <div
-                  className="
-                    d-flex justify-content-between align-items-end mt-2 mb-3"
-                >
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mt-2 mb-3">
 
                   <div>
 
@@ -754,7 +589,7 @@ export default function Catalogo() {
                       Recetas
                     </h2>
 
-                    <p className="text-muted small mb-0">
+                    <p className="text-muted small mb-0 text-nowrap">
                       {datos.total}{' '}
                       receta
                       {datos.total === 1 ? '' : 's'}{' '}
@@ -767,11 +602,7 @@ export default function Catalogo() {
                   {/* Orden */}
 
                   <div
-                    className="
-                      d-flex
-                      align-items-center
-                      gap-2
-                    "
+                    className="d-flex align-items-center justify-content-between justify-content-md-end gap-2 w-100"
                   >
                     <small className="text-muted text-nowrap">
                       Ordenar por:
@@ -780,6 +611,7 @@ export default function Catalogo() {
                     <Form.Select
                       size="sm"
                       aria-label="Ordenar recetas"
+                      className="flex-grow-1 flex-md-grow-0 w-auto"
                       value={
                         params.get('orden') ?? ''
                       }
@@ -812,39 +644,19 @@ export default function Catalogo() {
                     GRID DE RECETAS
                 ========================================== */}
 
-                <Row
-                  xs={1}
-                  sm={2}
-                  lg={3}
-                  xl={4}
-                  className="g-4"
-                >
-
+                <div className="rejilla-recetas">
                   {datos.items.map((r) => (
-
-                    <Col
+                    <TarjetaReceta
                       key={r.recetaId}
-                      className="d-flex"
-                    >
-
-                      <div className="w-100">
-
-                        <TarjetaReceta
-                          receta={r}
-                          enlace={
-                            datos.busquedaId
-                              ? `/recetas/${r.recetaId}?busquedaId=${datos.busquedaId}`
-                              : undefined
-                          }
-                        />
-
-                      </div>
-
-                    </Col>
-
+                      receta={r}
+                      enlace={
+                        datos.busquedaId
+                          ? `/recetas/${r.recetaId}?busquedaId=${datos.busquedaId}`
+                          : undefined
+                      }
+                    />
                   ))}
-
-                </Row>
+                </div>
 
                 {/* ==========================================
                     PAGINACIÓN
@@ -874,7 +686,8 @@ export default function Catalogo() {
 
         )}
 
+      </Col></Row>
       </Container>
-    </>
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Badge, Button, Col, Form, Row } from 'react-bootstrap'
+import { Badge, Button, Form } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { api, consulta } from '../api/client.js'
 import Cargando, { ErrorCarga } from '../components/Cargando.jsx'
@@ -37,17 +37,17 @@ export default function MisRecetas() {
         ? <p className="text-muted">No tiene recetas en este estado.</p>
         : (
           <>
-            <Row xs={1} sm={2} lg={3} xl={4} className="g-3">
+            <div className="rejilla-recetas">
               {datos.items.map((r) => (
-                <Col key={r.recetaId} className="d-flex flex-column">
+                <div key={r.recetaId} className="d-flex flex-column">
                   <TarjetaReceta receta={r} className="flex-grow-1" />
                   <div className="d-flex justify-content-between align-items-center mt-1">
                     <Badge bg={COLOR[r.estado] ?? 'secondary'}>{r.estado}</Badge>
                     <Link to={`/recetas/${r.recetaId}/editar`} className="small">Editar</Link>
                   </div>
-                </Col>
+                </div>
               ))}
-            </Row>
+            </div>
             <Paginacion pagina={datos.pagina} tamano={datos.tamano} total={datos.total} onCambio={setPagina} />
           </>
         ))}

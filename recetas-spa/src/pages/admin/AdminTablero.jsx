@@ -21,11 +21,11 @@ export default function AdminTablero() {
     <>
       <h1 className="h3 mb-3">Tablero de decisiones</h1>
       <Row className="g-2 mb-3">
-        <Col xs={6} md={3}>
+        <Col xs={6} md={3} xl={2}>
           <Form.Label htmlFor="t-desde">Desde (mes)</Form.Label>
           <Form.Control id="t-desde" type="month" value={mesInicio} onChange={(e) => setMesInicio(e.target.value)} />
         </Col>
-        <Col xs={6} md={3}>
+        <Col xs={6} md={3} xl={2}>
           <Form.Label htmlFor="t-hasta">Hasta (mes)</Form.Label>
           <Form.Control id="t-hasta" type="month" value={mesFin} onChange={(e) => setMesFin(e.target.value)} />
         </Col>
@@ -35,9 +35,19 @@ export default function AdminTablero() {
       {error && <ErrorCarga error={error} />}
       {datos && (
         <>
+          <Row xs={1} sm={3} className="g-3 mb-3">
+            {Object.keys(ROTULO).map((k) => (
+              <Col key={k}>
+                <Card border={COLOR[k]} className="text-center h-100"><Card.Body className="py-3">
+                  <div className="display-6 fw-bold">{hallazgos.filter((h) => h.severidad === k).length}</div>
+                  <div className="small text-muted">{ROTULO[k]}</div>
+                </Card.Body></Card>
+              </Col>
+            ))}
+          </Row>
           <p className="text-muted small">Periodo analizado: {datos.rango.inicio} a {datos.rango.fin}.</p>
           {hallazgos.length === 0 && <Alert variant="success">Sin hallazgos en este periodo: ningún indicador supera sus umbrales.</Alert>}
-          <Row xs={1} lg={2} className="g-3">
+          <Row xs={1} lg={2} xxl={3} className="g-3">
             {hallazgos.map((h) => (
               <Col key={h.codigo}>
                 <Card className="h-100" border={COLOR[h.severidad]}>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { Alert, Button, Form } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Campo, { errorDe } from '../components/Campo.jsx'
+import PantallaAuth from '../components/PantallaAuth.jsx'
 
 // S-05 Iniciar sesión (AU-02)
 export default function Login() {
@@ -28,9 +29,7 @@ export default function Login() {
   }
 
   return (
-    <Card className="mx-auto" style={{ maxWidth: 420 }}>
-      <Card.Body>
-        <h1 className="h4 mb-3">Iniciar sesión</h1>
+    <PantallaAuth titulo="Iniciar sesión" lema="Bienvenido de vuelta a la cocina">
         {state?.desde && <Alert variant="info">Inicie sesión para continuar.</Alert>}
         {error && !Object.keys(error.errores).length && <Alert variant="danger">{error.message}</Alert>}
         <Form onSubmit={enviar} noValidate>
@@ -43,7 +42,6 @@ export default function Login() {
           <Button type="submit" className="w-100" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</Button>
         </Form>
         <p className="mt-3 mb-0 small">¿No tiene cuenta? <Link to="/registro">Regístrese</Link></p>
-      </Card.Body>
-    </Card>
+    </PantallaAuth>
   )
 }

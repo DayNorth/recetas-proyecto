@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Col, Row } from 'react-bootstrap'
+import { Badge, Button, Card } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { api, urlArchivo } from '../api/client.js'
 import { useAvisos } from '../components/Avisos.jsx'
@@ -25,9 +25,9 @@ export default function Favoritos() {
       {cargando && <Cargando />}
       {error && <ErrorCarga error={error} />}
       {lista?.length === 0 && <p className="text-muted">Aún no tiene favoritos. Explore el <Link to="/">catálogo</Link>.</p>}
-      <Row xs={1} sm={2} lg={3} xl={4} className="g-3">
+      <div className="rejilla-recetas">
         {lista?.map((f) => (
-          <Col key={f.recetaId}>
+          <div key={f.recetaId}>
             <Card className={`h-100 shadow-sm ${f.disponible ? '' : 'opacity-50'}`}>
               {f.portada
                 ? <Card.Img variant="top" src={urlArchivo(f.portada)} alt="" className="portada" loading="lazy" />
@@ -41,9 +41,9 @@ export default function Favoritos() {
                 <Button size="sm" variant="outline-danger" className="mt-auto align-self-start" onClick={() => quitar(f)}>Quitar de favoritos</Button>
               </Card.Body>
             </Card>
-          </Col>
+          </div>
         ))}
-      </Row>
+      </div>
     </>
   )
 }

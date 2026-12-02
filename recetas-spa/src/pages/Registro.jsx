@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { Alert, Button, Form } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Campo, { errorDe } from '../components/Campo.jsx'
+import PantallaAuth from '../components/PantallaAuth.jsx'
 
 const VACIO = { nombre: '', apellidos: '', correo: '', password: '', confirmacionPassword: '' }
 
@@ -37,9 +38,7 @@ export default function Registro() {
   )
 
   return (
-    <Card className="mx-auto" style={{ maxWidth: 480 }}>
-      <Card.Body>
-        <h1 className="h4 mb-3">Crear cuenta</h1>
+    <PantallaAuth titulo="Crear cuenta" lema="Únase y comparta sus recetas">
         {error && !Object.keys(error.errores).length && <Alert variant="danger">{error.message}</Alert>}
         <Form onSubmit={enviar} noValidate>
           {campo('nombre', 'Nombre', 'text', 'given-name')}
@@ -52,7 +51,6 @@ export default function Registro() {
           <Button type="submit" className="w-100" disabled={enviando}>{enviando ? 'Creando…' : 'Registrarme'}</Button>
         </Form>
         <p className="mt-3 mb-0 small">¿Ya tiene cuenta? <Link to="/login">Inicie sesión</Link></p>
-      </Card.Body>
-    </Card>
+    </PantallaAuth>
   )
 }
