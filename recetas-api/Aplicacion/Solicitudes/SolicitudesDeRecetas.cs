@@ -5,11 +5,17 @@ namespace Recetas.Api.Aplicacion.Solicitudes;
 
 public record IngredienteEntrada(int? IngredienteId, string? Nombre, short UnidadId, decimal Cantidad, string? Nota);
 
+public record PasoEntrada(string Descripcion, int DuracionMin, string? Titulo = null);
+
 public record CrearRecetaRequest(string Titulo, string? Descripcion, short CategoriaId, short DificultadId,
-    int TiempoPrepMin, int PorcionesBase, List<IngredienteEntrada> Ingredientes, List<string> Pasos);
+    int TiempoPrepMin, int PorcionesBase, List<IngredienteEntrada> Ingredientes, List<PasoEntrada> Pasos,
+    string? Consejo = null, List<string>? Etiquetas = null)
+{
+    public const int MAXIMO_DE_ETIQUETAS = 5;
+}
 
 public record FiltroDeRecetas(string? Texto, short? CategoriaId, short? DificultadId, int? TiempoMaximo,
-    IReadOnlyList<int> Ingredientes, string Orden);
+    IReadOnlyList<int> Ingredientes, string Orden, int? UsuarioId = null, bool ConVideo = false);
 
 public class CrearRecetaRequestValidator : AbstractValidator<CrearRecetaRequest>
 {
@@ -44,7 +50,19 @@ public class CrearRecetaRequestValidator : AbstractValidator<CrearRecetaRequest>
         }).WithMessage("Hay ingredientes repetidos.");
 
         RuleFor(x => x.Pasos).NotEmpty().WithMessage("Debe incluir al menos un paso.");
-        RuleForEach(x => x.Pasos).NotEmpty().WithMessage("Un paso no puede estar vacío.")
-            .MaximumLength(2000).WithMessage("Un paso no puede superar 2000 caracteres.");
+        RuleForEach(x => x.Pasos).ChildRules(paso =>
+        {
+            paso.RuleFor(entrada => entrada.Descripcion).NotEmpty().WithMessage("Un paso no puede estar vacío.")
+                .MaximumLength(2000).WithMessage("Un paso no puede superar 2000 caracteres.");
+            paso.RuleFor(entrada => entrada.DuracionMin).InclusiveBetween(1, 1440)
+                .WithMessage("Cada paso debe indicar su tiempo estimado (entre 1 y 1440 minutos).");
+            paso.RuleFor(entrada => entrada.Titulo).MaximumLength(80).WithMessage("El título de un paso no puede superar 80 caracteres.");
+        });
+
+        RuleFor(x => x.Consejo).MaximumLength(500).WithMessage("El consejo no puede superar 500 caracteres.");
+        RuleFor(x => x.Etiquetas).Must(lasEtiquetas => lasEtiquetas is null || lasEtiquetas.Count <= CrearRecetaRequest.MAXIMO_DE_ETIQUETAS)
+            .WithMessage($"Puede indicar hasta {CrearRecetaRequest.MAXIMO_DE_ETIQUETAS} etiquetas.");
+        RuleForEach(x => x.Etiquetas).NotEmpty().WithMessage("Una etiqueta no puede estar vacía.")
+            .MaximumLength(40).WithMessage("Una etiqueta no puede superar 40 caracteres.");
     }
 }

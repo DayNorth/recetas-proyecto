@@ -77,7 +77,8 @@ public class ServicioDeEscrituraDeRecetas(IRepositorioDeRecetas lasRecetas, IRep
 
     private static DatosDeLaReceta ArmeLosDatos(CrearRecetaRequest laSolicitud) =>
         new(laSolicitud.CategoriaId, laSolicitud.DificultadId, Texto.NormaliceElTexto(laSolicitud.Titulo),
-            Texto.RecorteOMarqueNulo(laSolicitud.Descripcion), (short)laSolicitud.TiempoPrepMin, (short)laSolicitud.PorcionesBase);
+            Texto.RecorteOMarqueNulo(laSolicitud.Descripcion), (short)laSolicitud.TiempoPrepMin, (short)laSolicitud.PorcionesBase,
+            Texto.RecorteOMarqueNulo(laSolicitud.Consejo));
 
     private static DetalleDeLaReceta ArmeElDetalle(CrearRecetaRequest laSolicitud,
         IReadOnlyDictionary<string, int> losIngredientesPorClave, IReadOnlyList<MultimediaNueva> laMultimedia)
@@ -92,7 +93,12 @@ public class ServicioDeEscrituraDeRecetas(IRepositorioDeRecetas lasRecetas, IRep
             losIngredientes.Add(new IngredienteDeLaReceta(elIngredienteId, laEntrada.UnidadId, laEntrada.Cantidad,
                 Texto.RecorteOMarqueNulo(laEntrada.Nota)));
         }
-        return new DetalleDeLaReceta(losIngredientes, laSolicitud.Pasos.Select(elPaso => elPaso.Trim()).ToList(), laMultimedia);
+        var losPasos = laSolicitud.Pasos.Select(elPaso => new PasoDeLaReceta(Texto.RecorteOMarqueNulo(elPaso.Titulo),
+            elPaso.Descripcion.Trim(), (short)elPaso.DuracionMin)).ToList();
+        // "Sin gluten" y "sin  GLUTEN" son la misma etiqueta: se conserva la primera forma escrita.
+        var lasEtiquetas = (laSolicitud.Etiquetas ?? []).Select(Texto.NormaliceElTexto)
+            .Where(laEtiqueta => laEtiqueta.Length > 0).DistinctBy(Texto.CalculeLaClaveDelNombre).ToList();
+        return new DetalleDeLaReceta(losIngredientes, losPasos, laMultimedia, lasEtiquetas);
     }
 
     private Task<IReadOnlyDictionary<string, int>> AgregueLosIngredientesNuevos(IEnumerable<IngredienteEntrada> lasEntradas,

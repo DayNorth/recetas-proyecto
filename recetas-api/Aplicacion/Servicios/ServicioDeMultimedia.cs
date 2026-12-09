@@ -6,9 +6,10 @@ using Recetas.Api.Dominio;
 namespace Recetas.Api.Aplicacion.Servicios;
 
 public partial class ServicioDeMultimedia(IRepositorioDeMultimedia laMultimedia, ControlDeAccesoARecetas elControlDeAcceso,
-    IAlmacenDeArchivos losArchivos, IEjecutorDeTransacciones elEjecutor, IPuntoDeFalla elPuntoDeFalla)
+    IAlmacenDeArchivos losArchivos, IEjecutorDeTransacciones elEjecutor, IPuntoDeFalla elPuntoDeFalla, IUsuarioActual elUsuarioActual)
 {
     public const int MAXIMO_DE_ARCHIVOS_POR_RECETA = 10;
+    public const int MAXIMO_DE_FOTOS_DE_LA_COMUNIDAD_POR_USUARIO = 3;
     private const long MAXIMO_DE_BYTES_DE_LA_IMAGEN = 5 * 1024 * 1024;
     private const long MAXIMO_DE_BYTES_DEL_PDF = 10 * 1024 * 1024;
     private const int LARGO_MAXIMO_DE_LA_DESCRIPCION = 150;
@@ -89,6 +90,8 @@ public partial class ServicioDeMultimedia(IRepositorioDeMultimedia laMultimedia,
                         ?? throw ExcepcionDeNegocio.PorRecursoInexistente("El archivo no existe en esta receta.");
         if (elArchivo.Tipo != TiposDeMultimedia.IMAGEN)
             throw ExcepcionDeNegocio.PorSolicitudInvalida("Solo una imagen puede ser la portada.");
+        if (elArchivo.SubidaPorId is not null)
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("Una foto de la comunidad no puede ser la portada.");
 
         await elEjecutor.EjecuteEnTransaccion(async laCancelacion =>
         {
@@ -96,6 +99,53 @@ public partial class ServicioDeMultimedia(IRepositorioDeMultimedia laMultimedia,
             elPuntoDeFalla.PaseElPuntoDeFalla("portada-limpiada");
             await laMultimedia.EstablezcaLaPortada(elArchivoId, laCancelacion);
         }, cancelacion);
+    }
+
+    // Fotos de la comunidad: cualquier usuario que preparó la receta comparte su resultado.
+    public async Task<MultimediaDto> AgregueLaFotoDeLaComunidad(int laRecetaId, ArchivoSubido? laFoto, string? laDescripcion,
+        CancellationToken cancelacion)
+    {
+        var laReceta = await elControlDeAcceso.ExijaLaRecetaPublicada(laRecetaId, cancelacion);
+        var elUsuarioId = elUsuarioActual.IdRequerido;
+        if (laReceta.AutorId == elUsuarioId)
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("Como autor, agregue sus fotos desde la edición de la receta.");
+        if (laFoto is not { Longitud: > 0 })
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("Adjunte una imagen (\"archivo\").");
+        if (laDescripcion is { Length: > LARGO_MAXIMO_DE_LA_DESCRIPCION })
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("La descripción no puede superar 150 caracteres.");
+        if (await laMultimedia.CuenteLasFotosDelUsuario(laRecetaId, elUsuarioId, cancelacion) >= MAXIMO_DE_FOTOS_DE_LA_COMUNIDAD_POR_USUARIO)
+            throw ExcepcionDeNegocio.PorSolicitudInvalida(
+                $"Puede compartir hasta {MAXIMO_DE_FOTOS_DE_LA_COMUNIDAD_POR_USUARIO} fotos por receta.");
+
+        string laRuta;
+        await using (var elFlujo = laFoto.AbraElFlujo())
+            laRuta = await losArchivos.GuardeElArchivo(elFlujo, "recetas", permitirImagenes: true, permitirPdf: false,
+                MAXIMO_DE_BYTES_DE_LA_IMAGEN, cancelacion);
+        try
+        {
+            return await laMultimedia.AgregueLaFotoDeLaComunidad(laRecetaId, elUsuarioId, laRuta, Texto.RecorteOMarqueNulo(laDescripcion),
+                cancelacion);
+        }
+        catch
+        {
+            losArchivos.BorreElArchivo(laRuta);
+            throw;
+        }
+    }
+
+    public async Task BorreLaFotoDeLaComunidad(int laRecetaId, int laFotoId, CancellationToken cancelacion)
+    {
+        var laReceta = await elControlDeAcceso.ExijaLaRecetaExistente(laRecetaId, cancelacion);
+        var laFoto = await laMultimedia.BusqueElArchivo(laRecetaId, laFotoId, cancelacion);
+        if (laFoto?.SubidaPorId is null)
+            throw ExcepcionDeNegocio.PorRecursoInexistente("La foto no existe en esta receta.");
+
+        var elUsuarioId = elUsuarioActual.IdRequerido;
+        if (laFoto.SubidaPorId != elUsuarioId && laReceta.AutorId != elUsuarioId && !elUsuarioActual.EsAdministrador)
+            throw ExcepcionDeNegocio.PorAccesoProhibido("Solo quien subió la foto, el autor o un administrador pueden quitarla.");
+
+        var laRuta = await laMultimedia.BorreElArchivoYReasigneLaPortada(laRecetaId, laFotoId, cancelacion);
+        losArchivos.BorreElArchivo(laRuta);
     }
 
     private async Task ExijaUnaRecetaModificable(int laRecetaId, CancellationToken cancelacion)

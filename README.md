@@ -17,7 +17,7 @@ Docker Desktop (o Docker Engine con Compose). Para desarrollar fuera de Docker: 
 docker compose up -d --build
 ```
 
-La primera vez, la base se crea y se cargan `db/01_schema.sql`, `02_seed_catalogos.sql`, `03_seed_demo.sql` y `05_seed_themealdb_es.sql`. Después abrí http://localhost:8080/estado: debe mostrar PostgreSQL 18, 23 tablas, 52 recetas y 43 usuarios.
+La primera vez, la base se crea y se cargan solos los datos y las fotos de ejemplo: no hay que configurar nada más. Después abrí http://localhost:8080/estado: debe mostrar PostgreSQL 18, 29 tablas, 52 recetas y 43 usuarios.
 
 ```powershell
 docker compose ps                  # estado de los servicios
@@ -38,8 +38,8 @@ Son credenciales de desarrollo. Los valores por defecto de la base y del JWT est
 
 ## Base de datos
 - Fuente de verdad: los scripts de `db/` (no hay migraciones de EF Core).
-- Si la base ya existía antes del cambio de `busqueda_id` a `id_busqueda`, aplicar una sola vez:
-  `docker compose exec db psql -U recetas -d recetas_db -f /seeds/06_migracion_id_busqueda.sql`
+- Fotos de las 12 recetas de ejemplo: `recetas-spa/public/images/recetas` (autores y licencias en `CREDITOS.txt`). Las otras 40 se muestran desde TheMealDB y necesitan internet.
+- Las migraciones `06` a `09` se aplican solas en cada `docker compose up` (servicio `migraciones`); una base ya creada no pierde datos.
 - `db/05_seed_themealdb_es.sql`: **40 recetas de TheMealDB traducidas al español** (datos en `db/data/themealdb_es.json`; se regenera con `node db/data/generar_seed.mjs`). Se carga solo al crear la base; en una base ya creada:
   `docker compose exec db psql -U recetas -d recetas_db -f /seeds/05_seed_themealdb_es.sql`
 - `db/04_seed_pruebas.sql` es opcional (recetas para probar casos de falla):

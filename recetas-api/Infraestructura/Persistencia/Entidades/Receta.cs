@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recetas.Api.Infraestructura.Persistencia.Entidades;
@@ -30,6 +30,14 @@ public partial class Receta
     public DateTime FechaCreacion { get; set; }
 
     public DateTime? FechaActualizacion { get; set; }
+
+    public string? Consejo { get; set; }
+
+    public bool Verificada { get; set; }
+
+    public virtual ICollection<Etiqueta> Etiquetas { get; set; } = new List<Etiqueta>();
+
+    public virtual ICollection<RecetaPreparada> Preparaciones { get; set; } = new List<RecetaPreparada>();
 
     public virtual Categoria Categoria { get; set; } = null!;
 

@@ -6,6 +6,7 @@ import Campo, { errorDe } from './Campo.jsx'
 import InputIngrediente from './InputIngrediente.jsx'
 
 const ingredienteVacio = () => ({ nombre: '', cantidad: '', unidadId: '', nota: '' })
+const pasoVacio = () => ({ titulo: '', descripcion: '', duracionMin: '' })
 
 /** Valores iniciales vacíos (crear) o a partir del detalle de una receta (editar). */
 export const recetaAFormulario = (r) => ({
@@ -16,11 +17,13 @@ export const recetaAFormulario = (r) => ({
   tiempoPrepMin: String(r.tiempoPrepMin),
   porcionesBase: String(r.porcionesBase),
   ingredientes: r.ingredientes.map((i) => ({ nombre: i.ingrediente, cantidad: String(i.cantidad), unidadId: String(i.unidadId), nota: i.nota ?? '' })),
-  pasos: r.pasos.map((p) => p.descripcion),
+  pasos: r.pasos.map((p) => ({ titulo: p.titulo ?? '', descripcion: p.descripcion, duracionMin: String(p.duracionMin) })),
+  consejo: r.consejo ?? '',
+  etiquetas: (r.etiquetas ?? []).join(', '),
 })
 export const formularioVacio = () => ({
   titulo: '', descripcion: '', categoriaId: '', dificultadId: '', tiempoPrepMin: '', porcionesBase: '4',
-  ingredientes: [ingredienteVacio()], pasos: [''],
+  ingredientes: [ingredienteVacio()], pasos: [pasoVacio()], consejo: '', etiquetas: '',
 })
 
 /** Cuerpo CrearRecetaRequest que espera el API (RC-05 / RC-06). */
@@ -34,7 +37,9 @@ export const formularioASolicitud = (f) => ({
   ingredientes: f.ingredientes.map((i) => ({
     nombre: i.nombre.trim(), unidadId: Number(i.unidadId) || 0, cantidad: Number(String(i.cantidad).replace(',', '.')) || 0, nota: i.nota.trim() || null,
   })),
-  pasos: f.pasos.map((p) => p.trim()),
+  pasos: f.pasos.map((p) => ({ titulo: p.titulo.trim() || null, descripcion: p.descripcion.trim(), duracionMin: Number(p.duracionMin) || 0 })),
+  consejo: f.consejo.trim() || null,
+  etiquetas: f.etiquetas.split(',').map((e) => e.trim()).filter(Boolean),
 })
 
 /**
@@ -69,6 +74,7 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
   }
 
   const hayErroresPorCampo = error && Object.keys(error.errores).length > 0
+  const minutosDePasos = f.pasos.reduce((total, p) => total + (Number(p.duracionMin) || 0), 0)
 
   return (
     <Form onSubmit={enviar} noValidate className="bg-white rounded-4 shadow-sm p-4">
@@ -161,20 +167,50 @@ export default function FormularioReceta({ inicial, conImagen, textoBoton, onGua
       <fieldset className="mb-3">
         <legend className="h6">Pasos</legend>
         {errorDe(error, 'pasos') && <div className="text-danger small mb-1" role="alert">{errorDe(error, 'pasos')}</div>}
-        {f.pasos.map((paso, i) => (
-          <div key={i} className="mb-2">
-            <div className="d-flex gap-2">
-              <span className="pt-2 fw-bold">{i + 1}.</span>
-              <Form.Control as="textarea" rows={2} aria-label={`Paso ${i + 1}`} value={paso} maxLength={2000}
-                onChange={(e) => cambiarFila('pasos', i, e.target.value)} />
-              <Button variant="outline-danger" className="align-self-start" aria-label={`Quitar paso ${i + 1}`} disabled={f.pasos.length === 1}
-                onClick={() => quitarFila('pasos', i)}>✕</Button>
+        {f.pasos.map((paso, i) => {
+          const err = (c) => errorDe(error, `pasos[${i}].${c}`)
+          const mensaje = err('descripcion') || err('duracionMin') || err('titulo') || errorDe(error, `pasos[${i}]`)
+          return (
+            <div key={i} className="mb-3">
+              <div className="d-flex gap-2">
+                <span className="pt-2 fw-bold">{i + 1}.</span>
+                <div className="flex-grow-1 d-grid gap-2">
+                  <div className="d-flex gap-2">
+                    <Form.Control placeholder="Título del paso (opcional)" aria-label={`Título del paso ${i + 1}`} value={paso.titulo} maxLength={80}
+                      onChange={(e) => cambiarFila('pasos', i, { ...paso, titulo: e.target.value })} />
+                    <div className="input-group flex-nowrap" style={{ width: 130 }}>
+                      <Form.Control type="number" min={1} max={1440} placeholder="Tiempo" aria-label={`Minutos del paso ${i + 1}`}
+                        value={paso.duracionMin} isInvalid={!!err('duracionMin')}
+                        onChange={(e) => cambiarFila('pasos', i, { ...paso, duracionMin: e.target.value })} />
+                      <span className="input-group-text">min</span>
+                    </div>
+                  </div>
+                  <Form.Control as="textarea" rows={2} placeholder="Describa el paso" aria-label={`Paso ${i + 1}`} value={paso.descripcion}
+                    maxLength={2000} onChange={(e) => cambiarFila('pasos', i, { ...paso, descripcion: e.target.value })} />
+                </div>
+                <Button variant="outline-danger" className="align-self-start" aria-label={`Quitar paso ${i + 1}`} disabled={f.pasos.length === 1}
+                  onClick={() => quitarFila('pasos', i)}>✕</Button>
+              </div>
+              {mensaje && <div className="text-danger small mt-1" role="alert">{mensaje}</div>}
             </div>
-            {errorDe(error, `pasos[${i}]`) && <div className="text-danger small mt-1" role="alert">{errorDe(error, `pasos[${i}]`)}</div>}
-          </div>
-        ))}
-        <Button variant="outline-primary" size="sm" onClick={() => setF({ ...f, pasos: [...f.pasos, ''] })}>+ Agregar paso</Button>
+          )
+        })}
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <Button variant="outline-primary" size="sm" onClick={() => setF({ ...f, pasos: [...f.pasos, pasoVacio()] })}>+ Agregar paso</Button>
+          <small className={minutosDePasos && Number(f.tiempoPrepMin) && minutosDePasos !== Number(f.tiempoPrepMin) ? 'text-warning-emphasis' : 'text-muted'}>
+            Suma de los pasos: {minutosDePasos} min{Number(f.tiempoPrepMin) ? ` · tiempo de la receta: ${f.tiempoPrepMin} min` : ''}
+          </small>
+        </div>
       </fieldset>
+
+      <Campo id="consejo" etiqueta="Consejo del autor (opcional)" error={errorDe(error, 'consejo')}
+        ayuda="Un truco para que la receta salga perfecta.">
+        <Form.Control as="textarea" rows={2} value={f.consejo} onChange={poner('consejo')} maxLength={500} />
+      </Campo>
+      <Campo id="etiquetas" etiqueta="Etiquetas (opcional)" error={errorDe(error, 'etiquetas')}
+        ayuda="Separadas por coma, hasta 5. Ej.: Tradicional, Sin gluten">
+        <Form.Control value={f.etiquetas} onChange={poner('etiquetas')} maxLength={220} />
+      </Campo>
 
       {conImagen && (
         <Campo id="imagen" etiqueta="Imagen de portada (opcional)" ayuda="JPG, PNG o WebP.">

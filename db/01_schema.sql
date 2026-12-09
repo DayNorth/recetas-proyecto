@@ -7,6 +7,9 @@
 DROP VIEW  IF EXISTS vw_resumen_recetas, vw_terminos_mas_buscados, vw_ingredientes_mas_usados,
                      vw_reportes_contenido_pendientes;
 
+-- Tablas que agrega 07_detalle_receta_extendido.sql
+DROP TABLE IF EXISTS respuestas_comentario, comentario_me_gusta, recetas_preparadas, receta_etiquetas, etiquetas CASCADE;
+
 DROP TABLE IF EXISTS moderaciones, reportes_contenido, reportes_generados, interacciones_receta, visitas_receta, busquedas, noticias, compartidos,
                      lista_compra_items, listas_compras, comentarios, favoritos, me_gusta,
                      receta_multimedia, receta_pasos, receta_ingredientes, recetas,

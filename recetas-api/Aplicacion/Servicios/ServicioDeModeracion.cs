@@ -11,6 +11,14 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
 {
     private const int LARGO_MAXIMO_DE_LA_RESOLUCION = 500;
 
+    /// <summary>Sello "Receta verificada": un administrador confirma que la receta fue revisada.</summary>
+    public async Task<VerificacionDto> MarqueLaVerificacion(int laRecetaId, bool estaVerificada, CancellationToken cancelacion)
+    {
+        if (!await lasRecetas.EstablezcaLaVerificacion(laRecetaId, estaVerificada, cancelacion))
+            throw ExcepcionDeNegocio.PorRecursoInexistente("La receta no existe.");
+        return new VerificacionDto(laRecetaId, estaVerificada);
+    }
+
     public async Task<ReporteCreadoDto> DenuncieElContenido(CrearReporteContenidoRequest laSolicitud, CancellationToken cancelacion)
     {
         var elUsuarioId = elUsuarioActual.IdRequerido;
@@ -22,6 +30,13 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
             if (laReceta.AutorId == elUsuarioId)
                 throw ExcepcionDeNegocio.PorSolicitudInvalida("No puede reportar su propia receta.");
         }
+        else if (laSolicitud.RespuestaId is int laRespuestaId)
+        {
+            var elAutorDeLaRespuesta = await laModeracion.BusqueElAutorDeLaRespuestaVisible(laRespuestaId, cancelacion)
+                                       ?? throw ExcepcionDeNegocio.PorRecursoInexistente("La respuesta no existe.");
+            if (elAutorDeLaRespuesta == elUsuarioId)
+                throw ExcepcionDeNegocio.PorSolicitudInvalida("No puede reportar su propia respuesta.");
+        }
         else
         {
             var elAutorDelComentario = await laModeracion.BusqueElAutorDelComentarioVisible(laSolicitud.ComentarioId!.Value, cancelacion)
@@ -30,11 +45,13 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
                 throw ExcepcionDeNegocio.PorSolicitudInvalida("No puede reportar su propio comentario.");
         }
 
-        if (await laModeracion.ExisteUnaDenunciaPendiente(elUsuarioId, laSolicitud.RecetaId, laSolicitud.ComentarioId, cancelacion))
+        if (await laModeracion.ExisteUnaDenunciaPendiente(elUsuarioId, laSolicitud.RecetaId, laSolicitud.ComentarioId, cancelacion,
+                laSolicitud.RespuestaId))
             throw ExcepcionDeNegocio.PorConflicto("Ya tiene una denuncia pendiente sobre este contenido.");
 
         return await laModeracion.AgregueLaDenuncia(elUsuarioId, laSolicitud.RecetaId, laSolicitud.ComentarioId,
-            laSolicitud.Motivo.Trim().ToUpperInvariant(), Texto.RecorteOMarqueNulo(laSolicitud.Descripcion), cancelacion);
+            laSolicitud.Motivo.Trim().ToUpperInvariant(), Texto.RecorteOMarqueNulo(laSolicitud.Descripcion), cancelacion,
+            laSolicitud.RespuestaId);
     }
 
     public Task<Paginado<ReporteListadoDto>> ListeLasDenuncias(string? elEstado, int? laPagina, int? elTamano, CancellationToken cancelacion)
@@ -82,7 +99,7 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
 
             if (huboCambio)
                 await laModeracion.AgregueLaAccionDeModeracion(elAdminId, elContenido.RecetaId, elContenido.ComentarioId, laDenunciaId,
-                    AccionesDeModeracion.RETIRAR, laResolucion, laCancelacion);
+                    AccionesDeModeracion.RETIRAR, laResolucion, laCancelacion, elContenido.RespuestaId);
 
             await laModeracion.MarqueLaDenuncia(laDenunciaId, EstadosDeLaDenuncia.MODERADO, laResolucion, elAdminId, laFecha, laCancelacion);
             var elTextoDeLasDemas = Texto.LimiteElLargo($"Resuelta junto con la denuncia #{laDenunciaId}: " + laResolucion,
@@ -95,6 +112,8 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
 
     private async Task<bool> RetireElContenidoDenunciado(ContenidoDenunciado elContenido, CancellationToken cancelacion)
     {
+        if (elContenido.RespuestaId is int laRespuestaId)
+            return await laModeracion.CambieLaVisibilidadDeLaRespuesta(laRespuestaId, true, cancelacion);
         if (elContenido.RecetaId is not int laRecetaId)
             return await laModeracion.OculteElComentarioVisible(elContenido.ComentarioId!.Value, cancelacion);
 
@@ -117,6 +136,12 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
 
     public Task<EstadoContenidoDto> RestaureElComentario(int elComentarioId, MotivoRequest laSolicitud, CancellationToken cancelacion) =>
         CambieLaVisibilidadDelComentario(elComentarioId, laSolicitud.Motivo, eraVisible: false, AccionesDeModeracion.RESTAURAR, cancelacion);
+
+    public Task<EstadoContenidoDto> RetireLaRespuesta(int laRespuestaId, MotivoRequest laSolicitud, CancellationToken cancelacion) =>
+        CambieLaVisibilidadDeLaRespuesta(laRespuestaId, laSolicitud.Motivo, eraVisible: true, AccionesDeModeracion.RETIRAR, cancelacion);
+
+    public Task<EstadoContenidoDto> RestaureLaRespuesta(int laRespuestaId, MotivoRequest laSolicitud, CancellationToken cancelacion) =>
+        CambieLaVisibilidadDeLaRespuesta(laRespuestaId, laSolicitud.Motivo, eraVisible: false, AccionesDeModeracion.RESTAURAR, cancelacion);
 
     private Task<EstadoContenidoDto> CambieElEstadoDeLaReceta(int laRecetaId, string elMotivo, string desde, string hasta,
         string laAccion, CancellationToken cancelacion)
@@ -153,6 +178,25 @@ public class ServicioDeModeracion(IRepositorioDeModeracion laModeracion, IReposi
             elPuntoDeFalla.PaseElPuntoDeFalla("antes-de-moderacion");
             await laModeracion.AgregueLaAccionDeModeracion(elAdminId, null, elComentarioId, null, laAccion, elMotivoRecortado, laCancelacion);
             return new EstadoContenidoDto(elComentarioId, eraVisible ? "OCULTO" : "VISIBLE");
+        }, cancelacion);
+    }
+
+    private Task<EstadoContenidoDto> CambieLaVisibilidadDeLaRespuesta(int laRespuestaId, string elMotivo, bool eraVisible,
+        string laAccion, CancellationToken cancelacion)
+    {
+        var elAdminId = elUsuarioActual.IdRequerido;
+        var elMotivoRecortado = elMotivo.Trim();
+        return elEjecutor.EjecuteEnTransaccion(async laCancelacion =>
+        {
+            if (!await laModeracion.CambieLaVisibilidadDeLaRespuesta(laRespuestaId, eraVisible, laCancelacion))
+            {
+                if (!await laModeracion.ExisteLaRespuesta(laRespuestaId, laCancelacion))
+                    throw ExcepcionDeNegocio.PorRecursoInexistente("La respuesta no existe.");
+                throw ExcepcionDeNegocio.PorConflicto(eraVisible ? "La respuesta ya está oculta." : "La respuesta ya está visible.");
+            }
+            elPuntoDeFalla.PaseElPuntoDeFalla("antes-de-moderacion");
+            await laModeracion.AgregueLaAccionDeModeracion(elAdminId, null, null, null, laAccion, elMotivoRecortado, laCancelacion, laRespuestaId);
+            return new EstadoContenidoDto(laRespuestaId, eraVisible ? "OCULTO" : "VISIBLE");
         }, cancelacion);
     }
 

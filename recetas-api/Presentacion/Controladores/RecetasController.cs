@@ -26,9 +26,9 @@ public class RecetasController(ServicioDeConsultaDeRecetas laConsulta, ServicioD
         [FromQuery(Name = "dificultadId")] short? laDificultadId, [FromQuery(Name = "tiempoMax")] int? elTiempoMaximo,
         [FromQuery(Name = "ingredientes")] int[]? losIngredientes, [FromQuery(Name = "orden")] string? elOrden,
         [FromQuery(Name = "registrar")] bool seRegistra, [FromQuery(Name = "pagina")] int? laPagina,
-        [FromQuery(Name = "tamano")] int? elTamano, CancellationToken cancelacion) =>
+        [FromQuery(Name = "tamano")] int? elTamano, [FromQuery(Name = "conVideo")] bool conVideo, CancellationToken cancelacion) =>
         laConsulta.BusqueLasRecetas(new ConsultaDelCatalogo(elTexto, laCategoriaId, laDificultadId, elTiempoMaximo, losIngredientes,
-            elOrden, seRegistra, laPagina, elTamano), cancelacion);
+            elOrden, seRegistra, laPagina, elTamano, conVideo), cancelacion);
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]

@@ -55,6 +55,7 @@ export const api = {
   get: (url) => solicitar('GET', url).then(json),
   post: (url, cuerpo) => solicitar('POST', url, cuerpo ?? undefined).then(json),
   put: (url, cuerpo) => solicitar('PUT', url, cuerpo ?? undefined).then(json),
+  patch: (url, cuerpo) => solicitar('PATCH', url, cuerpo ?? undefined).then(json),
   del: (url) => solicitar('DELETE', url).then(json),
   /** Descarga un archivo protegido (reportes) como Blob. */
   async blob(url) {
@@ -80,5 +81,5 @@ export function consulta(parametros) {
   return s ? `?${s}` : ''
 }
 
-/** Las subidas son rutas relativas (se sirven en /uploads/{ruta}); las recetas importadas traen una URL completa. */
-export const urlArchivo = (ruta) => (!ruta ? null : /^https?:\/\//i.test(ruta) ? ruta : `/uploads/${ruta}`)
+/** Las subidas son rutas relativas (/uploads/{ruta}); las recetas importadas traen una URL y las de ejemplo, una ruta de la SPA (/images/…). */
+export const urlArchivo = (ruta) => (!ruta ? null : /^(https?:\/)?\//i.test(ruta) ? ruta : `/uploads/${ruta}`)

@@ -2,7 +2,7 @@
 #
 #   docker compose up -d --build     levanta todo
 #   docker compose down              detiene (conserva los datos)
-#   docker compose down -v           detiene y BORRA la base (se recarga 01, 02, 03 y 05)
+#   docker compose down -v           detiene y BORRA la base (se recarga 01, 02, 03, 05 y 07)
 #
 #   SPA:  http://localhost:8080        API: http://localhost:5000/api/health
 #   BD (DBeaver / psql desde el equipo): localhost:5433, usuario recetas, base recetas_db
@@ -31,6 +31,7 @@ services:
       - ./db/02_seed_catalogos.sql:/docker-entrypoint-initdb.d/02_seed_catalogos.sql:ro
       - ./db/03_seed_demo.sql:/docker-entrypoint-initdb.d/03_seed_demo.sql:ro
       - ./db/05_seed_themealdb_es.sql:/docker-entrypoint-initdb.d/05_seed_themealdb_es.sql:ro
+      - ./db/07_detalle_receta_extendido.sql:/docker-entrypoint-initdb.d/07_detalle_receta_extendido.sql:ro
       # Carpeta completa para correr scripts extra: psql -f /seeds/04_seed_pruebas.sql
       - ./db:/seeds:ro
     healthcheck:
@@ -39,13 +40,34 @@ services:
       timeout: 3s
       retries: 20
 
+  # Pone al día las bases ya creadas (los scripts de arriba no se repiten). Los scripts son idempotentes.
+  # Espera por TCP: mientras corren los scripts iniciales, Postgres solo atiende por el socket local.
+  migraciones:
+    container_name: recetas-migraciones
+    image: postgres:18
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: recetas
+      PGDATABASE: recetas_db
+      PGPASSWORD: ${POSTGRES_PASSWORD:-recetas_dev}
+    volumes:
+      - ./db:/seeds:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - until pg_isready -q; do sleep 1; done;
+        psql -q -v ON_ERROR_STOP=1 -f /seeds/06_migracion_id_busqueda.sql -f /seeds/07_detalle_receta_extendido.sql
+        -f /seeds/08_moderacion_respuestas.sql -f /seeds/09_fotos_demo.sql
+
   recetas-api:
     container_name: recetas-api
     build: ./recetas-api
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: Host=db;Port=5432;Database=recetas_db;Username=recetas;Password=${POSTGRES_PASSWORD:-recetas_dev}

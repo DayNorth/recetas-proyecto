@@ -36,9 +36,10 @@ public class ValidadoresTests
         Assert.Contains("El correo no es válido.", losErrores);
     }
 
-    private static CrearRecetaRequest UnaReceta(List<IngredienteEntrada>? losIngredientes = null, List<string>? losPasos = null,
-        string elTitulo = "Arroz", int elTiempo = 30, int lasPorciones = 4) =>
-        new(elTitulo, null, 1, 1, elTiempo, lasPorciones, losIngredientes ?? [new IngredienteEntrada(null, "Sal", 1, 1m, null)], losPasos ?? ["Cocinar"]);
+    private static CrearRecetaRequest UnaReceta(List<IngredienteEntrada>? losIngredientes = null, List<PasoEntrada>? losPasos = null,
+        string elTitulo = "Arroz", int elTiempo = 30, int lasPorciones = 4, List<string>? lasEtiquetas = null) =>
+        new(elTitulo, null, 1, 1, elTiempo, lasPorciones, losIngredientes ?? [new IngredienteEntrada(null, "Sal", 1, 1m, null)],
+            losPasos ?? [new PasoEntrada("Cocinar", 20)], null, lasEtiquetas);
 
     [Fact]
     public void Una_receta_correcta_no_tiene_errores() =>
@@ -90,7 +91,19 @@ public class ValidadoresTests
 
     [Fact]
     public void Un_paso_no_puede_estar_vacio() =>
-        Assert.Contains("Un paso no puede estar vacío.", Errores(new CrearRecetaRequestValidator(), UnaReceta(losPasos: ["Cocinar", " "])));
+        Assert.Contains("Un paso no puede estar vacío.", Errores(new CrearRecetaRequestValidator(), UnaReceta(losPasos: [new PasoEntrada("Cocinar", 10), new PasoEntrada(" ", 5)])));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1441)]
+    public void Cada_paso_debe_indicar_un_tiempo_estimado_valido(int losMinutos) =>
+        Assert.Contains("Cada paso debe indicar su tiempo estimado (entre 1 y 1440 minutos).",
+            Errores(new CrearRecetaRequestValidator(), UnaReceta(losPasos: [new PasoEntrada("Cocinar", losMinutos)])));
+
+    [Fact]
+    public void Una_receta_admite_hasta_cinco_etiquetas() =>
+        Assert.Contains("Puede indicar hasta 5 etiquetas.",
+            Errores(new CrearRecetaRequestValidator(), UnaReceta(lasEtiquetas: ["a", "b", "c", "d", "e", "f"])));
 
     [Theory]
     [InlineData(null, null, false)]
@@ -111,6 +124,13 @@ public class ValidadoresTests
     [InlineData(10, null, "", false)]
     public void Una_denuncia_apunta_a_un_solo_objetivo_con_un_motivo_de_la_lista(int? laReceta, int? elComentario, string elMotivo, bool esValida) =>
         Assert.Equal(esValida, new CrearReporteContenidoRequestValidator().Validate(new CrearReporteContenidoRequest(laReceta, elComentario, elMotivo, null)).IsValid);
+
+    [Theory]
+    [InlineData(null, 4, true)]
+    [InlineData(10, 4, false)]
+    public void Una_denuncia_puede_apuntar_a_una_respuesta_pero_solo_a_ella(int? laReceta, int? laRespuesta, bool esValida) =>
+        Assert.Equal(esValida, new CrearReporteContenidoRequestValidator()
+            .Validate(new CrearReporteContenidoRequest(laReceta, null, "SPAM", null, laRespuesta)).IsValid);
 
     [Theory]
     [InlineData("MANTENER", "Se revisó y está bien", true)]

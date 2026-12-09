@@ -10,7 +10,30 @@ namespace Recetas.Api.Infraestructura.Repositorios;
 public class RepositorioDeMultimedia(RecetasDbContext laBaseDeDatos) : IRepositorioDeMultimedia
 {
     public Task<int> CuenteLosArchivos(int laRecetaId, CancellationToken cancelacion) =>
-        laBaseDeDatos.RecetaMultimedia.CountAsync(archivo => archivo.RecetaId == laRecetaId, cancelacion);
+        laBaseDeDatos.RecetaMultimedia.CountAsync(archivo => archivo.RecetaId == laRecetaId && archivo.UsuarioId == null, cancelacion);
+
+    public Task<int> CuenteLasFotosDelUsuario(int laRecetaId, int elUsuarioId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RecetaMultimedia.CountAsync(archivo => archivo.RecetaId == laRecetaId && archivo.UsuarioId == elUsuarioId, cancelacion);
+
+    public async Task<MultimediaDto> AgregueLaFotoDeLaComunidad(int laRecetaId, int elUsuarioId, string laRuta, string? laDescripcion,
+        CancellationToken cancelacion)
+    {
+        var laFoto = new RecetaMultimedia
+        {
+            RecetaId = laRecetaId,
+            UsuarioId = elUsuarioId,
+            Tipo = TiposDeMultimedia.IMAGEN,
+            Ruta = laRuta,
+            Descripcion = laDescripcion,
+            EsPortada = false
+        };
+        laBaseDeDatos.RecetaMultimedia.Add(laFoto);
+        await laBaseDeDatos.SaveChangesAsync(cancelacion);
+        return await laBaseDeDatos.RecetaMultimedia.AsNoTracking().Where(archivo => archivo.MultimediaId == laFoto.MultimediaId)
+            .Select(archivo => new MultimediaDto(archivo.MultimediaId, archivo.Tipo, archivo.Ruta, archivo.Descripcion, archivo.EsPortada,
+                archivo.UsuarioId, archivo.Usuario!.Nombre + " " + archivo.Usuario.Apellidos))
+            .SingleAsync(cancelacion);
+    }
 
     public Task<bool> LaRecetaTienePortada(int laRecetaId, CancellationToken cancelacion) =>
         laBaseDeDatos.RecetaMultimedia.AnyAsync(archivo => archivo.RecetaId == laRecetaId && archivo.EsPortada, cancelacion);
@@ -33,7 +56,8 @@ public class RepositorioDeMultimedia(RecetasDbContext laBaseDeDatos) : IReposito
 
     public Task<MultimediaDto?> BusqueElArchivo(int laRecetaId, int elArchivoId, CancellationToken cancelacion) =>
         laBaseDeDatos.RecetaMultimedia.AsNoTracking().Where(archivo => archivo.MultimediaId == elArchivoId && archivo.RecetaId == laRecetaId)
-            .Select(archivo => new MultimediaDto(archivo.MultimediaId, archivo.Tipo, archivo.Ruta, archivo.Descripcion, archivo.EsPortada))
+            .Select(archivo => new MultimediaDto(archivo.MultimediaId, archivo.Tipo, archivo.Ruta, archivo.Descripcion, archivo.EsPortada,
+                archivo.UsuarioId, null))
             .FirstOrDefaultAsync(cancelacion);
 
     public async Task<string?> BorreElArchivoYReasigneLaPortada(int laRecetaId, int elArchivoId, CancellationToken cancelacion)
@@ -48,7 +72,7 @@ public class RepositorioDeMultimedia(RecetasDbContext laBaseDeDatos) : IReposito
         if (elArchivo.EsPortada)
         {
             var laSiguienteImagen = await laBaseDeDatos.RecetaMultimedia
-                .Where(archivo => archivo.RecetaId == laRecetaId && archivo.Tipo == TiposDeMultimedia.IMAGEN)
+                .Where(archivo => archivo.RecetaId == laRecetaId && archivo.Tipo == TiposDeMultimedia.IMAGEN && archivo.UsuarioId == null)
                 .OrderBy(archivo => archivo.MultimediaId).FirstOrDefaultAsync(cancelacion);
             if (laSiguienteImagen is not null)
             {

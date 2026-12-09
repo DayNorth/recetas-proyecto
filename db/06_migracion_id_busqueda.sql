@@ -1,11 +1,17 @@
--- Ejecutar una sola vez en bases creadas antes del cambio de nombre.
+-- Para bases creadas antes del cambio de nombre. Es idempotente: el servicio "migraciones" la corre en cada arranque.
 BEGIN;
 
-ALTER TABLE busquedas
-    RENAME COLUMN busqueda_id TO id_busqueda;
-
-ALTER TABLE visitas_receta
-    RENAME COLUMN busqueda_id TO id_busqueda;
+DO $$
+DECLARE
+    la_tabla TEXT;
+BEGIN
+    FOR la_tabla IN
+        SELECT table_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name IN ('busquedas', 'visitas_receta') AND column_name = 'busqueda_id'
+    LOOP
+        EXECUTE format('ALTER TABLE %I RENAME COLUMN busqueda_id TO id_busqueda', la_tabla);
+    END LOOP;
+END $$;
 
 CREATE OR REPLACE FUNCTION sp_reporte_recetas_mas_buscadas(p_inicio DATE, p_fin DATE, p_limite INT)
 RETURNS TABLE (receta_id INT, titulo VARCHAR, categoria VARCHAR,

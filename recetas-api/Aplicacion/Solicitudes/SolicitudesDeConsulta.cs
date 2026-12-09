@@ -1,7 +1,7 @@
 namespace Recetas.Api.Aplicacion.Solicitudes;
 
 public record ConsultaDelCatalogo(string? Texto, short? CategoriaId, short? DificultadId, int? TiempoMaximo,
-    int[]? Ingredientes, string? Orden, bool Registrar, int? Pagina, int? Tamano);
+    int[]? Ingredientes, string? Orden, bool Registrar, int? Pagina, int? Tamano, bool ConVideo = false);
 
 public class ConsultaDeReporte
 {

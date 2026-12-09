@@ -1,17 +1,39 @@
-import { Col, Row } from 'react-bootstrap'
+import { useState } from 'react'
+import { Form } from 'react-bootstrap'
 
-// Pantalla dividida para login y registro: imagen a la izquierda (solo ≥ lg), formulario a la derecha.
-export default function PantallaAuth({ titulo, lema, children }) {
+// Contraseña sobre la misma línea que un botón de texto "Mostrar / Ocultar" (diseño Stitch editorial).
+export function ControlPassword({ value, onChange, autoComplete, ...resto }) {
+  const [visible, setVisible] = useState(false)
   return (
-    <Row className="g-0 shadow rounded-4 overflow-hidden bg-white mx-auto" style={{ maxWidth: 1100 }}>
-      <Col lg={6} className="auth-imagen d-none d-lg-flex flex-column justify-content-end text-white p-5">
-        <h2 className="display-6 fw-bold">{lema}</h2>
-        <p className="mb-0 text-white-50">Descubra, comparta y guarde recetas.</p>
-      </Col>
-      <Col lg={6} className="p-4 p-md-5 d-flex flex-column justify-content-center">
-        <h1 className="h3 mb-4">{titulo}</h1>
-        {children}
-      </Col>
-    </Row>
+    <div className="auth-linea">
+      <Form.Control type={visible ? 'text' : 'password'} autoComplete={autoComplete} value={value} onChange={onChange} required {...resto} />
+      <button type="button" className="auth-mostrar" onClick={() => setVisible(!visible)} aria-pressed={visible}>
+        {visible ? 'Ocultar' : 'Mostrar'}
+      </button>
+    </div>
+  )
+}
+
+// Pantalla de login y registro al estilo de una doble página de libro de cocina:
+// foto a sangre a la izquierda (solo ≥ md) y el formulario sobre papel a la derecha.
+export default function PantallaAuth({ etiqueta, titulo, subtitulo, children, pie }) {
+  return (
+    <div className="auth-pantalla">
+      <figure className="auth-foto d-none d-md-block">
+        <img src="/images/auth-pan.jpg" alt="Manos enharinando una masa de pan sobre una mesa de madera" />
+        <figcaption>Pan de la casa — receta de la comunidad</figcaption>
+      </figure>
+
+      <section className="auth-formulario">
+        <div className="auth-bloque">
+          {etiqueta && <span className="auth-etiqueta">{etiqueta}</span>}
+          <h1 className="auth-titulo">{titulo}</h1>
+          {subtitulo && <p className="auth-subtitulo">{subtitulo}</p>}
+          {children}
+          {pie && <p className="auth-pie">{pie}</p>}
+        </div>
+        <p className="auth-cita">«La cocina es el corazón de la casa.»</p>
+      </section>
+    </div>
   )
 }

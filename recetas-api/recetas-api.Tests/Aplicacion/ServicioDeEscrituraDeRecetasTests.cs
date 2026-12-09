@@ -36,7 +36,8 @@ public class ServicioDeEscrituraDeRecetasTests
     private static CrearRecetaRequest UnaSolicitud(short laCategoria = 1, params IngredienteEntrada[] losIngredientes) =>
         new("  Arroz   con pollo ", " rico ", laCategoria, 1, 30, 4,
             losIngredientes.Length > 0 ? [.. losIngredientes] : [new IngredienteEntrada(null, "Sal", 1, 1m, " al gusto ")],
-            [" Cocinar ", "Servir"]);
+            [new PasoEntrada(" Cocinar ", 25, " Hervir "), new PasoEntrada("Servir", 5)], "  Reposar 10 min  ",
+            ["Casero", " casero ", "Sin   gluten", "  "]);
 
     [Fact]
     public async Task Crear_con_categoria_inexistente_da_400_sin_abrir_transaccion_ni_guardar_imagen()
@@ -105,7 +106,9 @@ public class ServicioDeEscrituraDeRecetasTests
         Assert.Equal("rico", laNuevaReceta.Datos.Descripcion);
         Assert.Equal(OrigenesDeLaReceta.LOCAL, laNuevaReceta.Origen);
         Assert.Equal(2, laNuevaReceta.AutorId);
-        Assert.Equal(["Cocinar", "Servir"], elDetalle!.Pasos);
+        Assert.Equal([new PasoDeLaReceta("Hervir", "Cocinar", 25), new PasoDeLaReceta(null, "Servir", 5)], elDetalle!.Pasos);
+        Assert.Equal(["Casero", "Sin gluten"], elDetalle.Etiquetas);
+        Assert.Equal("Reposar 10 min", laNuevaReceta.Datos.Consejo);
         Assert.Equal("al gusto", elDetalle.Ingredientes[0].Nota);
         Assert.Equal(7, elDetalle.Ingredientes[0].IngredienteId);
         Assert.Equal([new MultimediaNueva(TiposDeMultimedia.IMAGEN, "recetas/foto.jpg", true)], elDetalle.Multimedia);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recetas.Api.Infraestructura.Persistencia.Entidades;
@@ -18,6 +18,11 @@ public partial class RecetaMultimedia
     public bool EsPortada { get; set; }
 
     public DateTime FechaSubida { get; set; }
+
+    /// <summary>NULL = archivo del autor; con valor = foto de la comunidad.</summary>
+    public int? UsuarioId { get; set; }
+
+    public virtual Usuario? Usuario { get; set; }
 
     public virtual Receta Receta { get; set; } = null!;
 }

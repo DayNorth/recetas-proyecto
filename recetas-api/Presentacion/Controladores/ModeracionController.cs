@@ -52,6 +52,14 @@ public class ModeracionController(ServicioDeModeracion laModeracion) : Controlle
         CancellationToken cancelacion) =>
         laModeracion.RestaureLaReceta(laRecetaId, laSolicitud, cancelacion);
 
+    [HttpPut("recetas/{id:int}/verificada")]
+    public Task<VerificacionDto> VerifiqueLaReceta([FromRoute(Name = "id")] int laRecetaId, CancellationToken cancelacion) =>
+        laModeracion.MarqueLaVerificacion(laRecetaId, true, cancelacion);
+
+    [HttpDelete("recetas/{id:int}/verificada")]
+    public Task<VerificacionDto> QuiteLaVerificacion([FromRoute(Name = "id")] int laRecetaId, CancellationToken cancelacion) =>
+        laModeracion.MarqueLaVerificacion(laRecetaId, false, cancelacion);
+
     [HttpPost("comentarios/{id:int}/retirar")]
     public Task<EstadoContenidoDto> RetireElComentario([FromRoute(Name = "id")] int elComentarioId, MotivoRequest laSolicitud,
         CancellationToken cancelacion) =>
@@ -61,6 +69,16 @@ public class ModeracionController(ServicioDeModeracion laModeracion) : Controlle
     public Task<EstadoContenidoDto> RestaureElComentario([FromRoute(Name = "id")] int elComentarioId, MotivoRequest laSolicitud,
         CancellationToken cancelacion) =>
         laModeracion.RestaureElComentario(elComentarioId, laSolicitud, cancelacion);
+
+    [HttpPost("respuestas/{id:int}/retirar")]
+    public Task<EstadoContenidoDto> RetireLaRespuesta([FromRoute(Name = "id")] int laRespuestaId, MotivoRequest laSolicitud,
+        CancellationToken cancelacion) =>
+        laModeracion.RetireLaRespuesta(laRespuestaId, laSolicitud, cancelacion);
+
+    [HttpPost("respuestas/{id:int}/restaurar")]
+    public Task<EstadoContenidoDto> RestaureLaRespuesta([FromRoute(Name = "id")] int laRespuestaId, MotivoRequest laSolicitud,
+        CancellationToken cancelacion) =>
+        laModeracion.RestaureLaRespuesta(laRespuestaId, laSolicitud, cancelacion);
 
     [HttpGet("historial")]
     public Task<Paginado<HistorialDto>> ListeElHistorial([FromQuery(Name = "recetaId")] int? laRecetaId,

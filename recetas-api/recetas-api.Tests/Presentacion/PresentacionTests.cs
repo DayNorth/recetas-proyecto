@@ -38,9 +38,9 @@ public class AutorizacionDeControladoresTests
             .ToList();
 
     [Fact]
-    public void La_api_expone_63_endpoints()
+    public void La_api_expone_75_endpoints()
     {
-        Assert.Equal(63, ListeLasAcciones().Count);
+        Assert.Equal(75, ListeLasAcciones().Count);
     }
 
     [Fact]
@@ -96,8 +96,8 @@ public class AutorizacionDeControladoresTests
     {
         var lasProtegidasDeUsuario = ListeLasAcciones().Where(a => !a.EsAnonima && a.Politica == Politicas.AUTENTICADO).ToList();
 
-        Assert.Equal(25, lasProtegidasDeUsuario.Count);
-        Assert.Equal(22, ListeLasAcciones().Count(a => a.Politica == Politicas.SOLO_ADMIN));
+        Assert.Equal(33, lasProtegidasDeUsuario.Count);
+        Assert.Equal(26, ListeLasAcciones().Count(a => a.Politica == Politicas.SOLO_ADMIN));
     }
 
     [Fact]

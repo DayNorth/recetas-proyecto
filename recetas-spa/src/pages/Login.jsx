@@ -3,7 +3,7 @@ import { Alert, Button, Form } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Campo, { errorDe } from '../components/Campo.jsx'
-import PantallaAuth from '../components/PantallaAuth.jsx'
+import PantallaAuth, { ControlPassword } from '../components/PantallaAuth.jsx'
 
 // S-05 Iniciar sesión (AU-02)
 export default function Login() {
@@ -29,19 +29,20 @@ export default function Login() {
   }
 
   return (
-    <PantallaAuth titulo="Iniciar sesión" lema="Bienvenido de vuelta a la cocina">
-        {state?.desde && <Alert variant="info">Inicie sesión para continuar.</Alert>}
-        {error && !Object.keys(error.errores).length && <Alert variant="danger">{error.message}</Alert>}
+    <PantallaAuth etiqueta="Nº 01 · Acceso" titulo="Bienvenido de vuelta a la cocina."
+      subtitulo="Ingrese para guardar sus recetas, calificar y cocinar paso a paso."
+      pie={<>¿Primera vez aquí? <Link to="/registro">Cree su cuenta</Link></>}>
+        {state?.desde && <Alert variant="info" className="auth-alerta">Inicie sesión para continuar.</Alert>}
+        {error && !Object.keys(error.errores).length && <Alert variant="danger" className="auth-alerta">{error.message}</Alert>}
         <Form onSubmit={enviar} noValidate>
-          <Campo id="correo" etiqueta="Correo" error={errorDe(error, 'correo')}>
-            <Form.Control type="email" autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required />
+          <Campo id="correo" etiqueta="Correo electrónico" error={errorDe(error, 'correo')}>
+            <Form.Control type="email" autoComplete="email" placeholder="su.nombre@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} required />
           </Campo>
           <Campo id="password" etiqueta="Contraseña" error={errorDe(error, 'password')}>
-            <Form.Control type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <ControlPassword autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Campo>
-          <Button type="submit" className="w-100" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</Button>
+          <Button type="submit" className="auth-enviar w-100" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</Button>
         </Form>
-        <p className="mt-3 mb-0 small">¿No tiene cuenta? <Link to="/registro">Regístrese</Link></p>
     </PantallaAuth>
   )
 }

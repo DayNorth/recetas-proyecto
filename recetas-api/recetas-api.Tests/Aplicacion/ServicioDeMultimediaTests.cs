@@ -25,7 +25,7 @@ public class ServicioDeMultimediaTests
     }
 
     private ServicioDeMultimedia CreeElServicio(int elUsuarioId = 2) =>
-        new(_multimedia, new ControlDeAccesoARecetas(_recetas, Usuario(elUsuarioId)), _archivos, _ejecutor, _falla);
+        new(_multimedia, new ControlDeAccesoARecetas(_recetas, Usuario(elUsuarioId)), _archivos, _ejecutor, _falla, Usuario(elUsuarioId));
 
     private void GuarderaComo(string laRuta) =>
         _archivos.GuardeElArchivo(Arg.Any<Stream>(), "recetas", true, true, Arg.Any<long>(), CT).Returns(laRuta);
@@ -193,5 +193,67 @@ public class ServicioDeMultimediaTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => CreeElServicio().DefinaLaPortada(10, 5, CT));
 
         await _multimedia.DidNotReceiveWithAnyArgs().EstablezcaLaPortada(default, default);
+    }
+
+    [Fact]
+    public async Task El_autor_no_usa_las_fotos_de_la_comunidad_y_hay_un_limite_por_usuario()
+    {
+        await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio(2).AgregueLaFotoDeLaComunidad(10, UnArchivo(), null, CT));
+
+        _multimedia.CuenteLasFotosDelUsuario(10, 5, CT).Returns(ServicioDeMultimedia.MAXIMO_DE_FOTOS_DE_LA_COMUNIDAD_POR_USUARIO);
+        await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio(5).AgregueLaFotoDeLaComunidad(10, UnArchivo(), null, CT));
+
+        await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio(6).AgregueLaFotoDeLaComunidad(10, null, null, CT));
+        await _archivos.DidNotReceiveWithAnyArgs().GuardeElArchivo(default!, default!, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task Otro_usuario_comparte_una_foto_solo_como_imagen()
+    {
+        _archivos.GuardeElArchivo(Arg.Any<Stream>(), "recetas", true, false, Arg.Any<long>(), CT).Returns("recetas/mia.jpg");
+
+        await CreeElServicio(5).AgregueLaFotoDeLaComunidad(10, UnArchivo(), "  Me quedó así  ", CT);
+
+        await _multimedia.Received(1).AgregueLaFotoDeLaComunidad(10, 5, "recetas/mia.jpg", "Me quedó así", CT);
+    }
+
+    [Fact]
+    public async Task Si_falla_guardar_la_foto_de_la_comunidad_se_borra_el_archivo()
+    {
+        _archivos.GuardeElArchivo(Arg.Any<Stream>(), "recetas", true, false, Arg.Any<long>(), CT).Returns("recetas/mia.jpg");
+        _multimedia.AgregueLaFotoDeLaComunidad(10, 5, "recetas/mia.jpg", null, CT).ThrowsAsync(new InvalidOperationException("bd"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CreeElServicio(5).AgregueLaFotoDeLaComunidad(10, UnArchivo(), null, CT));
+
+        _archivos.Received(1).BorreElArchivo("recetas/mia.jpg");
+    }
+
+    [Fact]
+    public async Task Una_foto_de_la_comunidad_no_puede_ser_portada()
+    {
+        _multimedia.BusqueElArchivo(10, 5, CT).Returns(new MultimediaDto(5, "IMAGEN", "recetas/a.jpg", null, false, 7));
+
+        await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio().DefinaLaPortada(10, 5, CT));
+    }
+
+    [Fact]
+    public async Task La_foto_de_la_comunidad_la_quita_quien_la_subio_o_el_autor_pero_no_un_tercero()
+    {
+        _multimedia.BusqueElArchivo(10, 5, CT).Returns(new MultimediaDto(5, "IMAGEN", "recetas/a.jpg", null, false, 7));
+        _multimedia.BorreElArchivoYReasigneLaPortada(10, 5, CT).Returns("recetas/a.jpg");
+
+        await FalleCon(TipoDeFalla.AccesoProhibido, () => CreeElServicio(8).BorreLaFotoDeLaComunidad(10, 5, CT));
+        await CreeElServicio(7).BorreLaFotoDeLaComunidad(10, 5, CT);
+        await CreeElServicio(2).BorreLaFotoDeLaComunidad(10, 5, CT);
+
+        await _multimedia.Received(2).BorreElArchivoYReasigneLaPortada(10, 5, CT);
+    }
+
+    [Fact]
+    public async Task Un_archivo_del_autor_no_se_quita_como_foto_de_la_comunidad()
+    {
+        _multimedia.BusqueElArchivo(10, 5, CT).Returns(new MultimediaDto(5, "IMAGEN", "recetas/a.jpg", null, true));
+
+        await FalleCon(TipoDeFalla.RecursoInexistente, () => CreeElServicio(2).BorreLaFotoDeLaComunidad(10, 5, CT));
     }
 }

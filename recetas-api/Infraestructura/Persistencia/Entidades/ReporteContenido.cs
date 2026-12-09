@@ -13,6 +13,8 @@ public partial class ReporteContenido
 
     public int? ComentarioId { get; set; }
 
+    public int? RespuestaId { get; set; }
+
     public string Motivo { get; set; } = null!;
 
     public string? Descripcion { get; set; }
@@ -30,6 +32,8 @@ public partial class ReporteContenido
     public virtual Usuario? AtendidoPorNavigation { get; set; }
 
     public virtual Comentario? Comentario { get; set; }
+
+    public virtual RespuestaComentario? Respuesta { get; set; }
 
     public virtual ICollection<Moderacion> Moderaciones { get; set; } = new List<Moderacion>();
 

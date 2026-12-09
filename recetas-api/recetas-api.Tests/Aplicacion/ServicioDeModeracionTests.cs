@@ -242,6 +242,46 @@ public class ServicioDeModeracionTests
     }
 
     [Fact]
+    public async Task No_se_puede_denunciar_una_respuesta_oculta_inexistente_o_propia()
+    {
+        var laSolicitud = new CrearReporteContenidoRequest(null, null, "SPAM", null, 4);
+        _moderacion.BusqueElAutorDeLaRespuestaVisible(4, CT).Returns((int?)null);
+        await FalleCon(TipoDeFalla.RecursoInexistente, () => CreeElServicio(3).DenuncieElContenido(laSolicitud, CT));
+
+        _moderacion.BusqueElAutorDeLaRespuestaVisible(4, CT).Returns(3);
+        await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio(3).DenuncieElContenido(laSolicitud, CT));
+
+        _moderacion.BusqueElAutorDeLaRespuestaVisible(4, CT).Returns(2);
+        await CreeElServicio(3).DenuncieElContenido(laSolicitud, CT);
+        await _moderacion.Received(1).AgregueLaDenuncia(3, null, null, "SPAM", null, CT, 4);
+    }
+
+    [Fact]
+    public async Task Moderar_una_respuesta_denunciada_la_oculta_sin_tocar_el_comentario()
+    {
+        _moderacion.BloqueeLaDenunciaYObtengaSuEstado(5, CT).Returns(EstadosDeLaDenuncia.PENDIENTE);
+        _moderacion.BusqueElContenidoDenunciado(5, CT).Returns(new ContenidoDenunciado(null, null, 4));
+        _moderacion.CambieLaVisibilidadDeLaRespuesta(4, true, CT).Returns(true);
+
+        await CreeElServicio().ResuelvaLaDenuncia(5, UnaResolucion("MODERAR"), CT);
+
+        await _moderacion.DidNotReceiveWithAnyArgs().OculteElComentarioVisible(default, default);
+        await _moderacion.Received(1).AgregueLaAccionDeModeracion(1, null, null, 5, "RETIRAR", "Contenido inapropiado", CT, 4);
+    }
+
+    [Fact]
+    public async Task Retirar_una_respuesta_ya_oculta_da_409_una_inexistente_404_y_restaurarla_queda_en_la_bitacora()
+    {
+        _moderacion.ExisteLaRespuesta(4, CT).Returns(true);
+        await FalleCon(TipoDeFalla.Conflicto, () => CreeElServicio().RetireLaRespuesta(4, new MotivoRequest("x"), CT));
+        await FalleCon(TipoDeFalla.RecursoInexistente, () => CreeElServicio().RetireLaRespuesta(9, new MotivoRequest("x"), CT));
+
+        _moderacion.CambieLaVisibilidadDeLaRespuesta(4, false, CT).Returns(true);
+        Assert.Equal("VISIBLE", (await CreeElServicio().RestaureLaRespuesta(4, new MotivoRequest(" x "), CT)).Estado);
+        await _moderacion.Received(1).AgregueLaAccionDeModeracion(1, null, null, null, "RESTAURAR", "x", CT, 4);
+    }
+
+    [Fact]
     public async Task El_historial_rechaza_un_rango_invertido()
     {
         await FalleCon(TipoDeFalla.SolicitudInvalida, () => CreeElServicio().ListeElHistorial(
@@ -255,5 +295,14 @@ public class ServicioDeModeracionTests
 
         await _moderacion.Received(1).ListeElHistorial(10, null, new DateTime(2026, 5, 1, 6, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 5, 2, 6, 0, 0, DateTimeKind.Utc), Arg.Any<Recetas.Api.Aplicacion.Comun.SolicitudDePagina>(), CT);
+    }
+
+    [Fact]
+    public async Task Verificar_una_receta_inexistente_da_404()
+    {
+        _recetas.EstablezcaLaVerificacion(10, true, CT).Returns(true);
+
+        Assert.Equal(new VerificacionDto(10, true), await CreeElServicio().MarqueLaVerificacion(10, true, CT));
+        await FalleCon(TipoDeFalla.RecursoInexistente, () => CreeElServicio().MarqueLaVerificacion(11, false, CT));
     }
 }

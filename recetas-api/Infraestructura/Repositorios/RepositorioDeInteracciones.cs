@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Recetas.Api.Aplicacion.Comun;
 using Recetas.Api.Aplicacion.Dtos;
 using Recetas.Api.Aplicacion.Puertos;
+using Recetas.Api.Aplicacion.Solicitudes;
 using Recetas.Api.Dominio;
 using Recetas.Api.Infraestructura.Persistencia;
 using Recetas.Api.Infraestructura.Persistencia.Entidades;
@@ -45,13 +46,76 @@ public class RepositorioDeInteracciones(RecetasDbContext laBaseDeDatos) : IRepos
                 favorito.Receta.Estado == EstadosDeLaReceta.PUBLICADA, favorito.Fecha))
             .PagineLaConsulta(laPagina, cancelacion);
 
-    public Task<Paginado<ComentarioDto>> ListeLosComentariosVisibles(int laRecetaId, SolicitudDePagina laPagina,
-        CancellationToken cancelacion) =>
-        laBaseDeDatos.Comentarios.AsNoTracking().Where(comentario => comentario.RecetaId == laRecetaId && comentario.Visible)
-            .OrderByDescending(comentario => comentario.Fecha).ThenByDescending(comentario => comentario.ComentarioId)
+    public Task<Paginado<ComentarioDto>> ListeLosComentariosVisibles(int laRecetaId, int? elUsuarioId, string elOrden,
+        SolicitudDePagina laPagina, CancellationToken cancelacion)
+    {
+        var laConsulta = laBaseDeDatos.Comentarios.AsNoTracking().Where(comentario => comentario.RecetaId == laRecetaId && comentario.Visible);
+        laConsulta = elOrden switch
+        {
+            OrdenesDeComentarios.UTILES => laConsulta.OrderByDescending(comentario => comentario.MeGusta.Count)
+                .ThenByDescending(comentario => comentario.Fecha),
+            OrdenesDeComentarios.CALIFICACION => laConsulta.OrderByDescending(comentario => comentario.Calificacion ?? 0)
+                .ThenByDescending(comentario => comentario.Fecha),
+            _ => laConsulta.OrderByDescending(comentario => comentario.Fecha)
+        };
+        return ((IOrderedQueryable<Comentario>)laConsulta).ThenByDescending(comentario => comentario.ComentarioId)
             .Select(comentario => new ComentarioDto(comentario.ComentarioId, comentario.UsuarioId,
-                comentario.Usuario.Nombre + " " + comentario.Usuario.Apellidos, comentario.Calificacion, comentario.Comentario1, comentario.Fecha))
+                comentario.Usuario.Nombre + " " + comentario.Usuario.Apellidos, comentario.Calificacion, comentario.Comentario1, comentario.Fecha,
+                comentario.MeGusta.Count,
+                elUsuarioId == null ? null : comentario.MeGusta.Any(util => util.UsuarioId == elUsuarioId),
+                comentario.Respuestas.Where(respuesta => respuesta.Visible).OrderBy(respuesta => respuesta.Fecha)
+                    .Select(respuesta => new RespuestaDto(respuesta.RespuestaId, respuesta.UsuarioId,
+                        respuesta.Usuario.Nombre + " " + respuesta.Usuario.Apellidos, respuesta.Texto, respuesta.Fecha,
+                        respuesta.UsuarioId == comentario.Receta.UsuarioId)).ToList()))
             .PagineLaConsulta(laPagina, cancelacion);
+    }
+
+    public async Task AgregueLaPreparacion(int elUsuarioId, int laRecetaId, CancellationToken cancelacion) =>
+        await laBaseDeDatos.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO recetas_preparadas (usuario_id, receta_id) VALUES ({elUsuarioId}, {laRecetaId}) ON CONFLICT DO NOTHING", cancelacion);
+
+    public Task QuiteLaPreparacion(int elUsuarioId, int laRecetaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RecetasPreparadas.Where(preparada => preparada.RecetaId == laRecetaId && preparada.UsuarioId == elUsuarioId)
+            .ExecuteDeleteAsync(cancelacion);
+
+    public Task<int> CuenteLasPreparaciones(int laRecetaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RecetasPreparadas.CountAsync(preparada => preparada.RecetaId == laRecetaId, cancelacion);
+
+    public Task<ComentarioBasico?> BusqueElComentario(int elComentarioId, CancellationToken cancelacion) =>
+        laBaseDeDatos.Comentarios.AsNoTracking().Where(comentario => comentario.ComentarioId == elComentarioId)
+            .Select(comentario => new ComentarioBasico(comentario.ComentarioId, comentario.RecetaId, comentario.UsuarioId, comentario.Visible))
+            .FirstOrDefaultAsync(cancelacion);
+
+    public async Task AgregueElUtil(int elUsuarioId, int elComentarioId, CancellationToken cancelacion) =>
+        await laBaseDeDatos.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO comentario_me_gusta (usuario_id, comentario_id) VALUES ({elUsuarioId}, {elComentarioId}) ON CONFLICT DO NOTHING", cancelacion);
+
+    public Task QuiteElUtil(int elUsuarioId, int elComentarioId, CancellationToken cancelacion) =>
+        laBaseDeDatos.ComentariosMeGusta.Where(util => util.ComentarioId == elComentarioId && util.UsuarioId == elUsuarioId)
+            .ExecuteDeleteAsync(cancelacion);
+
+    public Task<int> CuenteLosUtiles(int elComentarioId, CancellationToken cancelacion) =>
+        laBaseDeDatos.ComentariosMeGusta.CountAsync(util => util.ComentarioId == elComentarioId, cancelacion);
+
+    public async Task<RespuestaDto> AgregueLaRespuesta(int elComentarioId, int elUsuarioId, string elTexto, CancellationToken cancelacion)
+    {
+        var laRespuesta = new RespuestaComentario { ComentarioId = elComentarioId, UsuarioId = elUsuarioId, Texto = elTexto, Visible = true };
+        laBaseDeDatos.RespuestasComentario.Add(laRespuesta);
+        await laBaseDeDatos.SaveChangesAsync(cancelacion);
+        return await laBaseDeDatos.RespuestasComentario.AsNoTracking().Where(respuesta => respuesta.RespuestaId == laRespuesta.RespuestaId)
+            .Select(respuesta => new RespuestaDto(respuesta.RespuestaId, respuesta.UsuarioId,
+                respuesta.Usuario.Nombre + " " + respuesta.Usuario.Apellidos, respuesta.Texto, respuesta.Fecha,
+                respuesta.UsuarioId == respuesta.Comentario.Receta.UsuarioId))
+            .SingleAsync(cancelacion);
+    }
+
+    public Task<RespuestaBasica?> BusqueLaRespuesta(int laRespuestaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RespuestasComentario.AsNoTracking().Where(respuesta => respuesta.RespuestaId == laRespuestaId)
+            .Select(respuesta => new RespuestaBasica(respuesta.RespuestaId, respuesta.ComentarioId, respuesta.UsuarioId))
+            .FirstOrDefaultAsync(cancelacion);
+
+    public Task BorreLaRespuesta(int laRespuestaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RespuestasComentario.Where(respuesta => respuesta.RespuestaId == laRespuestaId).ExecuteDeleteAsync(cancelacion);
 
     public async Task<EstadisticaDeCalificaciones> CalculeLasCalificaciones(int laRecetaId, CancellationToken cancelacion)
     {
@@ -78,8 +142,9 @@ public class RepositorioDeInteracciones(RecetasDbContext laBaseDeDatos) : IRepos
             .SingleAsync(cancelacion);
     }
 
+    // Un comentario retirado por un administrador no se borra: volver a publicarlo esquivaría la moderación.
     public Task BorreLaCalificacion(int elUsuarioId, int laRecetaId, CancellationToken cancelacion) =>
-        laBaseDeDatos.Comentarios.Where(comentario => comentario.RecetaId == laRecetaId && comentario.UsuarioId == elUsuarioId)
+        laBaseDeDatos.Comentarios.Where(comentario => comentario.RecetaId == laRecetaId && comentario.UsuarioId == elUsuarioId && comentario.Visible)
             .ExecuteDeleteAsync(cancelacion);
 
     public async Task AgregueLaInteraccion(int laRecetaId, int? elUsuarioId, string elTipo, CancellationToken cancelacion) =>

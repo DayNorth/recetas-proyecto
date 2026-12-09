@@ -177,9 +177,9 @@ INSERT INTO receta_pasos (receta_id, numero_paso, descripcion) VALUES
 (12,2,'Sofreír cebolla, chile dulce y ajo.'),
 (12,3,'Mezclar con la papa y terminar con culantro.');
 
--- Foto de portada de cada receta (ruta relativa; la subida real de archivos es del Avance 3)
+-- Foto de portada de cada receta (la sirve la SPA desde recetas-spa/public/images/recetas)
 INSERT INTO receta_multimedia (receta_id, tipo, ruta, descripcion, es_portada)
-SELECT receta_id, 'IMAGEN', 'uploads/recetas/' || LOWER(REPLACE(titulo, ' ', '-')) || '.jpg', titulo, TRUE
+SELECT receta_id, 'IMAGEN', '/images/recetas/' || LOWER(REPLACE(titulo, ' ', '-')) || '.jpg', titulo, TRUE
 FROM recetas;
 
 INSERT INTO noticias (usuario_id, titulo, contenido, fecha_publicacion) VALUES

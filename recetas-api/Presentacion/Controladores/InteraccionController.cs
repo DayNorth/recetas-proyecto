@@ -43,8 +43,47 @@ public class InteraccionController(ServicioDeInteracciones lasInteracciones) : C
     [HttpGet("api/recetas/{id:int}/comentarios")]
     [AllowAnonymous]
     public Task<ComentariosPage> ListeLosComentarios([FromRoute(Name = "id")] int laRecetaId, [FromQuery(Name = "pagina")] int? laPagina,
-        [FromQuery(Name = "tamano")] int? elTamano, CancellationToken cancelacion) =>
-        lasInteracciones.ListeLosComentarios(laRecetaId, laPagina, elTamano, cancelacion);
+        [FromQuery(Name = "tamano")] int? elTamano, [FromQuery(Name = "orden")] string? elOrden, CancellationToken cancelacion) =>
+        lasInteracciones.ListeLosComentarios(laRecetaId, laPagina, elTamano, cancelacion, elOrden);
+
+    [HttpPut("api/recetas/{id:int}/preparada")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    public Task<ToggleDto> MarqueComoPreparada([FromRoute(Name = "id")] int laRecetaId, CancellationToken cancelacion) =>
+        lasInteracciones.MarqueComoPreparada(laRecetaId, cancelacion);
+
+    [HttpDelete("api/recetas/{id:int}/preparada")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    public Task<ToggleDto> QuiteLaPreparada([FromRoute(Name = "id")] int laRecetaId, CancellationToken cancelacion) =>
+        lasInteracciones.QuiteLaPreparada(laRecetaId, cancelacion);
+
+    [HttpPut("api/comentarios/{id:int}/util")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    public Task<ToggleDto> MarqueComoUtil([FromRoute(Name = "id")] int elComentarioId, CancellationToken cancelacion) =>
+        lasInteracciones.MarqueComoUtil(elComentarioId, cancelacion);
+
+    [HttpDelete("api/comentarios/{id:int}/util")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    public Task<ToggleDto> QuiteElUtil([FromRoute(Name = "id")] int elComentarioId, CancellationToken cancelacion) =>
+        lasInteracciones.QuiteElUtil(elComentarioId, cancelacion);
+
+    [HttpPost("api/comentarios/{id:int}/respuestas")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    [ProducesResponseType<RespuestaDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> ResponderAlComentario([FromRoute(Name = "id")] int elComentarioId, RespuestaRequest laSolicitud,
+        CancellationToken cancelacion)
+    {
+        var laRespuesta = await lasInteracciones.ResponderAlComentario(elComentarioId, laSolicitud, cancelacion);
+        return Created($"/api/comentarios/{elComentarioId}/respuestas/{laRespuesta.RespuestaId}", laRespuesta);
+    }
+
+    [HttpDelete("api/respuestas/{id:int}")]
+    [Authorize(Policy = Politicas.AUTENTICADO)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> BorreLaRespuesta([FromRoute(Name = "id")] int laRespuestaId, CancellationToken cancelacion)
+    {
+        await lasInteracciones.BorreLaRespuesta(laRespuestaId, cancelacion);
+        return NoContent();
+    }
 
     [HttpPut("api/recetas/{id:int}/calificacion")]
     [Authorize(Policy = Politicas.AUTENTICADO)]

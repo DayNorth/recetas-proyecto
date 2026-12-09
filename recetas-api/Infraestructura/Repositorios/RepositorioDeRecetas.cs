@@ -25,6 +25,7 @@ public class RepositorioDeRecetas(RecetasDbContext laBaseDeDatos) : IRepositorio
             Descripcion = laReceta.Datos.Descripcion,
             TiempoPrepMin = laReceta.Datos.TiempoPrepMin,
             PorcionesBase = laReceta.Datos.PorcionesBase,
+            Consejo = laReceta.Datos.Consejo,
             Origen = laReceta.Origen,
             Estado = EstadosDeLaReceta.PUBLICADA
         };
@@ -42,6 +43,9 @@ public class RepositorioDeRecetas(RecetasDbContext laBaseDeDatos) : IRepositorio
         laReceta.Descripcion = losDatos.Descripcion;
         laReceta.TiempoPrepMin = losDatos.TiempoPrepMin;
         laReceta.PorcionesBase = losDatos.PorcionesBase;
+        laReceta.Consejo = losDatos.Consejo;
+        // Fuerza el UPDATE aunque solo cambien pasos o ingredientes: así el trigger marca la "última actualización".
+        laReceta.FechaActualizacion = DateTime.UtcNow;
         await laBaseDeDatos.SaveChangesAsync(cancelacion);
     }
 
@@ -49,6 +53,7 @@ public class RepositorioDeRecetas(RecetasDbContext laBaseDeDatos) : IRepositorio
     {
         await laBaseDeDatos.RecetaIngredientes.Where(detalle => detalle.RecetaId == laRecetaId).ExecuteDeleteAsync(cancelacion);
         await laBaseDeDatos.RecetaPasos.Where(paso => paso.RecetaId == laRecetaId).ExecuteDeleteAsync(cancelacion);
+        await laBaseDeDatos.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM receta_etiquetas WHERE receta_id = {laRecetaId}", cancelacion);
     }
 
     public async Task AgregueElDetalleDeLaReceta(int laRecetaId, DetalleDeLaReceta elDetalle, CancellationToken cancelacion)
@@ -64,8 +69,15 @@ public class RepositorioDeRecetas(RecetasDbContext laBaseDeDatos) : IRepositorio
             });
 
         short elNumeroDePaso = 1;
-        foreach (var laDescripcion in elDetalle.Pasos)
-            laBaseDeDatos.RecetaPasos.Add(new RecetaPaso { RecetaId = laRecetaId, NumeroPaso = elNumeroDePaso++, Descripcion = laDescripcion });
+        foreach (var elPaso in elDetalle.Pasos)
+            laBaseDeDatos.RecetaPasos.Add(new RecetaPaso
+            {
+                RecetaId = laRecetaId,
+                NumeroPaso = elNumeroDePaso++,
+                Titulo = elPaso.Titulo,
+                Descripcion = elPaso.Descripcion,
+                DuracionMin = elPaso.DuracionMin
+            });
 
         foreach (var elArchivo in elDetalle.Multimedia)
             laBaseDeDatos.RecetaMultimedia.Add(new RecetaMultimedia
@@ -77,7 +89,22 @@ public class RepositorioDeRecetas(RecetasDbContext laBaseDeDatos) : IRepositorio
             });
 
         await laBaseDeDatos.SaveChangesAsync(cancelacion);
+
+        // Las etiquetas nuevas se crean al vuelo; la unicidad no distingue mayúsculas (uq_etiquetas_nombre_ci).
+        foreach (var laEtiqueta in elDetalle.Etiquetas)
+        {
+            await laBaseDeDatos.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO etiquetas (nombre) VALUES ({laEtiqueta}) ON CONFLICT ((LOWER(nombre))) DO NOTHING", cancelacion);
+            await laBaseDeDatos.Database.ExecuteSqlInterpolatedAsync($@"
+                INSERT INTO receta_etiquetas (receta_id, etiqueta_id)
+                SELECT {laRecetaId}, etiqueta_id FROM etiquetas WHERE LOWER(nombre) = LOWER({laEtiqueta})
+                ON CONFLICT DO NOTHING", cancelacion);
+        }
     }
+
+    public async Task<bool> EstablezcaLaVerificacion(int laRecetaId, bool estaVerificada, CancellationToken cancelacion) =>
+        await laBaseDeDatos.Recetas.Where(receta => receta.RecetaId == laRecetaId)
+            .ExecuteUpdateAsync(cambios => cambios.SetProperty(receta => receta.Verificada, estaVerificada), cancelacion) > 0;
 
     public Task EstablezcaElEstadoDeLaReceta(int laRecetaId, string elEstado, CancellationToken cancelacion) =>
         laBaseDeDatos.Recetas.Where(receta => receta.RecetaId == laRecetaId)

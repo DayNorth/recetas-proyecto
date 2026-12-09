@@ -31,7 +31,13 @@ public interface IRepositorioDeListas
 
 public interface IRepositorioDeMultimedia
 {
+    /// <summary>Cuenta solo los archivos del autor (las fotos de la comunidad tienen su propio límite).</summary>
     Task<int> CuenteLosArchivos(int laRecetaId, CancellationToken cancelacion);
+
+    Task<int> CuenteLasFotosDelUsuario(int laRecetaId, int elUsuarioId, CancellationToken cancelacion);
+
+    Task<MultimediaDto> AgregueLaFotoDeLaComunidad(int laRecetaId, int elUsuarioId, string laRuta, string? laDescripcion,
+        CancellationToken cancelacion);
 
     Task<bool> LaRecetaTienePortada(int laRecetaId, CancellationToken cancelacion);
 
