@@ -13,6 +13,8 @@ public partial class Moderacion
 
     public int? ComentarioId { get; set; }
 
+    public int? RespuestaId { get; set; }
+
     public int? ReporteContenidoId { get; set; }
 
     public string Accion { get; set; } = null!;

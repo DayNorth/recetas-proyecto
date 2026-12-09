@@ -4,16 +4,19 @@ using Recetas.Api.Aplicacion.Reportes;
 
 namespace Recetas.Api.Aplicacion.Puertos;
 
-public record ContenidoDenunciado(int? RecetaId, int? ComentarioId);
+public record ContenidoDenunciado(int? RecetaId, int? ComentarioId, int? RespuestaId = null);
 
 public interface IRepositorioDeModeracion
 {
     Task<int?> BusqueElAutorDelComentarioVisible(int elComentarioId, CancellationToken cancelacion);
 
-    Task<bool> ExisteUnaDenunciaPendiente(int elUsuarioId, int? laRecetaId, int? elComentarioId, CancellationToken cancelacion);
+    Task<int?> BusqueElAutorDeLaRespuestaVisible(int laRespuestaId, CancellationToken cancelacion);
+
+    Task<bool> ExisteUnaDenunciaPendiente(int elUsuarioId, int? laRecetaId, int? elComentarioId, CancellationToken cancelacion,
+        int? laRespuestaId = null);
 
     Task<ReporteCreadoDto> AgregueLaDenuncia(int elUsuarioId, int? laRecetaId, int? elComentarioId, string elMotivo,
-        string? laDescripcion, CancellationToken cancelacion);
+        string? laDescripcion, CancellationToken cancelacion, int? laRespuestaId = null);
 
     Task<Paginado<ReporteListadoDto>> ListeLasDenunciasPendientes(SolicitudDePagina laPagina, CancellationToken cancelacion);
 
@@ -40,8 +43,12 @@ public interface IRepositorioDeModeracion
 
     Task<bool> ExisteElComentario(int elComentarioId, CancellationToken cancelacion);
 
+    Task<bool> CambieLaVisibilidadDeLaRespuesta(int laRespuestaId, bool eraVisible, CancellationToken cancelacion);
+
+    Task<bool> ExisteLaRespuesta(int laRespuestaId, CancellationToken cancelacion);
+
     Task AgregueLaAccionDeModeracion(int elAdminId, int? laRecetaId, int? elComentarioId, int? laDenunciaId, string laAccion,
-        string elMotivo, CancellationToken cancelacion);
+        string elMotivo, CancellationToken cancelacion, int? laRespuestaId = null);
 
     Task<Paginado<HistorialDto>> ListeElHistorial(int? laRecetaId, int? elComentarioId, DateTime? desdeUtc, DateTime? hastaUtcExclusivo,
         SolicitudDePagina laPagina, CancellationToken cancelacion);

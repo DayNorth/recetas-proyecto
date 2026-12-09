@@ -8,7 +8,17 @@ public record CompartirRequest(short RedId);
 /// <summary>Señal de interés de un visitante (con o sin cuenta); alimenta la conversión del tablero.</summary>
 public record InteraccionRequest(string Tipo)
 {
-    public static readonly string[] TIPOS_VALIDOS = ["IMPRIMIR", "PORCIONES", "DOCUMENTO", "LECTURA"];
+    public static readonly string[] TIPOS_VALIDOS = ["IMPRIMIR", "PORCIONES", "DOCUMENTO", "LECTURA", "MODO_COCINA"];
+}
+
+public record RespuestaRequest(string Texto);
+
+public static class OrdenesDeComentarios
+{
+    public const string RECIENTES = "recientes";
+    public const string UTILES = "utiles";
+    public const string CALIFICACION = "calificacion";
+    public static readonly string[] VALIDOS = [RECIENTES, UTILES, CALIFICACION];
 }
 public record CrearListaRequest(int RecetaId, int Porciones, string? Nombre);
 public record MarcarItemRequest(bool Comprado);
@@ -22,6 +32,15 @@ public class CalificarRequestValidator : AbstractValidator<CalificarRequest>
         RuleFor(x => x.Comentario).MaximumLength(500).WithMessage("El comentario no puede superar 500 caracteres.");
         RuleFor(x => x).Must(x => x.Calificacion is not null || !string.IsNullOrWhiteSpace(x.Comentario))
             .WithName("Calificacion").WithMessage("Debe enviar una calificación, un comentario o ambos.");
+    }
+}
+
+public class RespuestaRequestValidator : AbstractValidator<RespuestaRequest>
+{
+    public RespuestaRequestValidator()
+    {
+        RuleFor(x => x.Texto).NotEmpty().WithMessage("La respuesta no puede estar vacía.")
+            .MaximumLength(500).WithMessage("La respuesta no puede superar 500 caracteres.");
     }
 }
 

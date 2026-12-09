@@ -43,13 +43,18 @@ public class ServicioDeInteracciones(IRepositorioDeInteracciones lasInteraccione
     public Task<Paginado<FavoritoDto>> ListeLosFavoritos(int? laPagina, int? elTamano, CancellationToken cancelacion) =>
         lasInteracciones.ListeLosFavoritos(elUsuarioActual.IdRequerido, SolicitudDePagina.Normalice(laPagina, elTamano), cancelacion);
 
-    public async Task<ComentariosPage> ListeLosComentarios(int laRecetaId, int? laPagina, int? elTamano, CancellationToken cancelacion)
+    public async Task<ComentariosPage> ListeLosComentarios(int laRecetaId, int? laPagina, int? elTamano, CancellationToken cancelacion,
+        string? elOrden = null)
     {
         var laReceta = await lasRecetas.BusqueLaRecetaBasica(laRecetaId, cancelacion);
         if (laReceta is null || !elControlDeAcceso.PuedeVerLaReceta(laReceta.Estado, laReceta.AutorId))
             throw ExcepcionDeNegocio.PorRecursoInexistente("La receta no existe.");
 
-        var laPaginaDeComentarios = await lasInteracciones.ListeLosComentariosVisibles(laRecetaId,
+        var elOrdenNormalizado = string.IsNullOrWhiteSpace(elOrden) ? OrdenesDeComentarios.RECIENTES : elOrden.Trim().ToLowerInvariant();
+        if (!OrdenesDeComentarios.VALIDOS.Contains(elOrdenNormalizado))
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("Orden inválido. Use: " + string.Join(", ", OrdenesDeComentarios.VALIDOS) + ".");
+
+        var laPaginaDeComentarios = await lasInteracciones.ListeLosComentariosVisibles(laRecetaId, elUsuarioActual.Id, elOrdenNormalizado,
             SolicitudDePagina.Normalice(laPagina, elTamano), cancelacion);
         var lasEstadisticas = await lasInteracciones.CalculeLasCalificaciones(laRecetaId, cancelacion);
         return new ComentariosPage(laPaginaDeComentarios.Items, laPaginaDeComentarios.Pagina, laPaginaDeComentarios.Tamano,
@@ -72,6 +77,65 @@ public class ServicioDeInteracciones(IRepositorioDeInteracciones lasInteraccione
     {
         await elControlDeAcceso.ExijaLaRecetaExistente(laRecetaId, cancelacion);
         await lasInteracciones.BorreLaCalificacion(elUsuarioActual.IdRequerido, laRecetaId, cancelacion);
+    }
+
+    // "He cocinado esto"
+    public async Task<ToggleDto> MarqueComoPreparada(int laRecetaId, CancellationToken cancelacion)
+    {
+        await elControlDeAcceso.ExijaLaRecetaPublicada(laRecetaId, cancelacion);
+        await lasInteracciones.AgregueLaPreparacion(elUsuarioActual.IdRequerido, laRecetaId, cancelacion);
+        return new ToggleDto(true, await lasInteracciones.CuenteLasPreparaciones(laRecetaId, cancelacion));
+    }
+
+    public async Task<ToggleDto> QuiteLaPreparada(int laRecetaId, CancellationToken cancelacion)
+    {
+        await elControlDeAcceso.ExijaLaRecetaExistente(laRecetaId, cancelacion);
+        await lasInteracciones.QuiteLaPreparacion(elUsuarioActual.IdRequerido, laRecetaId, cancelacion);
+        return new ToggleDto(false, await lasInteracciones.CuenteLasPreparaciones(laRecetaId, cancelacion));
+    }
+
+    // Me gusta en un comentario ("útil")
+    public async Task<ToggleDto> MarqueComoUtil(int elComentarioId, CancellationToken cancelacion)
+    {
+        var elComentario = await ExijaUnComentarioVisible(elComentarioId, cancelacion);
+        if (elComentario.AutorId == elUsuarioActual.IdRequerido)
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("No puede marcar como útil su propio comentario.");
+        await lasInteracciones.AgregueElUtil(elUsuarioActual.IdRequerido, elComentarioId, cancelacion);
+        return new ToggleDto(true, await lasInteracciones.CuenteLosUtiles(elComentarioId, cancelacion));
+    }
+
+    public async Task<ToggleDto> QuiteElUtil(int elComentarioId, CancellationToken cancelacion)
+    {
+        if (await lasInteracciones.BusqueElComentario(elComentarioId, cancelacion) is null)
+            throw ExcepcionDeNegocio.PorRecursoInexistente("El comentario no existe.");
+        await lasInteracciones.QuiteElUtil(elUsuarioActual.IdRequerido, elComentarioId, cancelacion);
+        return new ToggleDto(false, await lasInteracciones.CuenteLosUtiles(elComentarioId, cancelacion));
+    }
+
+    public async Task<RespuestaDto> ResponderAlComentario(int elComentarioId, RespuestaRequest laSolicitud, CancellationToken cancelacion)
+    {
+        await ExijaUnComentarioVisible(elComentarioId, cancelacion);
+        var elTexto = Texto.RecorteOMarqueNulo(laSolicitud.Texto)
+                      ?? throw ExcepcionDeNegocio.PorSolicitudInvalida("La respuesta no puede estar vacía.");
+        return await lasInteracciones.AgregueLaRespuesta(elComentarioId, elUsuarioActual.IdRequerido, elTexto, cancelacion);
+    }
+
+    public async Task BorreLaRespuesta(int laRespuestaId, CancellationToken cancelacion)
+    {
+        var laRespuesta = await lasInteracciones.BusqueLaRespuesta(laRespuestaId, cancelacion)
+                          ?? throw ExcepcionDeNegocio.PorRecursoInexistente("La respuesta no existe.");
+        if (laRespuesta.AutorId != elUsuarioActual.IdRequerido && !elUsuarioActual.EsAdministrador)
+            throw ExcepcionDeNegocio.PorAccesoProhibido("Solo puede borrar sus propias respuestas.");
+        await lasInteracciones.BorreLaRespuesta(laRespuestaId, cancelacion);
+    }
+
+    private async Task<ComentarioBasico> ExijaUnComentarioVisible(int elComentarioId, CancellationToken cancelacion)
+    {
+        var elComentario = await lasInteracciones.BusqueElComentario(elComentarioId, cancelacion);
+        if (elComentario is not { Visible: true })
+            throw ExcepcionDeNegocio.PorRecursoInexistente("El comentario no existe.");
+        await elControlDeAcceso.ExijaLaRecetaPublicada(elComentario.RecetaId, cancelacion);
+        return elComentario;
     }
 
     public async Task RegistreLaInteraccion(int laRecetaId, InteraccionRequest laSolicitud, CancellationToken cancelacion)

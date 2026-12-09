@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Campo, { errorDe } from '../components/Campo.jsx'
-import PantallaAuth from '../components/PantallaAuth.jsx'
+import PantallaAuth, { ControlPassword } from '../components/PantallaAuth.jsx'
 
 const VACIO = { nombre: '', apellidos: '', correo: '', password: '', confirmacionPassword: '' }
 
@@ -38,19 +38,26 @@ export default function Registro() {
   )
 
   return (
-    <PantallaAuth titulo="Crear cuenta" lema="Únase y comparta sus recetas">
-        {error && !Object.keys(error.errores).length && <Alert variant="danger">{error.message}</Alert>}
+    <PantallaAuth etiqueta="Nº 02 · Registro" titulo="Abra su recetario."
+      subtitulo="Cree su cuenta para guardar, cocinar y compartir sus propias recetas."
+      pie={<>¿Ya tiene cuenta? <Link to="/login">Inicie sesión</Link></>}>
+        {error && !Object.keys(error.errores).length && <Alert variant="danger" className="auth-alerta">{error.message}</Alert>}
         <Form onSubmit={enviar} noValidate>
-          {campo('nombre', 'Nombre', 'text', 'given-name')}
-          {campo('apellidos', 'Apellidos', 'text', 'family-name')}
-          {campo('correo', 'Correo', 'email', 'email')}
+          <div className="row gx-3">
+            <div className="col-sm-6">{campo('nombre', 'Nombre', 'text', 'given-name')}</div>
+            <div className="col-sm-6">{campo('apellidos', 'Apellidos', 'text', 'family-name')}</div>
+          </div>
+          {campo('correo', 'Correo electrónico', 'email', 'email')}
           <Campo id="password" etiqueta="Contraseña" error={errorDe(error, 'password')} ayuda="Mínimo 8 caracteres, con una letra y un número.">
-            <Form.Control type="password" autoComplete="new-password" value={f.password} onChange={cambiar('password')} required />
+            <ControlPassword autoComplete="new-password" value={f.password} onChange={cambiar('password')} />
           </Campo>
-          {campo('confirmacionPassword', 'Confirmar contraseña', 'password', 'new-password')}
-          <Button type="submit" className="w-100" disabled={enviando}>{enviando ? 'Creando…' : 'Registrarme'}</Button>
+          <Campo id="confirmacionPassword" etiqueta="Confirmar contraseña" error={errorDe(error, 'confirmacionPassword')}>
+            <ControlPassword autoComplete="new-password" value={f.confirmacionPassword} onChange={cambiar('confirmacionPassword')} />
+          </Campo>
+          <Button type="submit" className="auth-enviar w-100" disabled={enviando}>
+            {enviando ? 'Creando…' : 'Crear mi cuenta'}
+          </Button>
         </Form>
-        <p className="mt-3 mb-0 small">¿Ya tiene cuenta? <Link to="/login">Inicie sesión</Link></p>
     </PantallaAuth>
   )
 }

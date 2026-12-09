@@ -48,6 +48,9 @@ export default function EditarReceta() {
   )
 }
 
+// Las fotos de la comunidad se gestionan desde el detalle; aquí solo los archivos del autor.
+const propios = (receta) => receta.multimedia.filter((m) => !m.subidaPorId)
+
 // MM-01 a MM-03: se recarga solo esta sección, para no perder lo escrito en el formulario.
 function Multimedia({ recetaId }) {
   const avisar = useAvisos()
@@ -78,10 +81,10 @@ function Multimedia({ recetaId }) {
       <h2 className="h5">Imágenes, documentos y videos</h2>
       {cargando && !datos && <Cargando />}
       {error && <ErrorCarga error={error} />}
-      {datos?.multimedia.length === 0 && <p className="text-muted">Aún no hay archivos (máximo 10).</p>}
+      {datos && propios(datos).length === 0 && <p className="text-muted">Aún no hay archivos (máximo 10).</p>}
       <Row className="g-4"><Col xl={8}>
       <div className="d-flex flex-wrap gap-3 mb-3">
-        {datos?.multimedia.map((m) => (
+        {datos && propios(datos).map((m) => (
           <Card key={m.multimediaId} style={{ width: 180 }}>
             {m.tipo === 'IMAGEN' && <Card.Img variant="top" src={urlArchivo(m.ruta)} alt={m.descripcion ?? ''} className="miniatura-card" />}
             <Card.Body className="p-2 small">

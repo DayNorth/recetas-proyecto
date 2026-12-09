@@ -33,6 +33,28 @@ public class MultimediaController(ServicioDeMultimedia laMultimedia) : Controlle
         return NoContent();
     }
 
+    [HttpPost("~/api/recetas/{id:int}/fotos-comunidad")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [ProducesResponseType<MultimediaDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AgregueLaFotoDeLaComunidad([FromRoute(Name = "id")] int laRecetaId,
+        [FromForm(Name = "archivo")] IFormFile? laFoto, [FromForm(Name = "descripcion")] string? laDescripcion,
+        CancellationToken cancelacion)
+    {
+        var laFotoAgregada = await laMultimedia.AgregueLaFotoDeLaComunidad(laRecetaId, laFoto.ConviertaAlArchivoSubido(), laDescripcion,
+            cancelacion);
+        return Created($"/api/recetas/{laRecetaId}", laFotoAgregada);
+    }
+
+    [HttpDelete("~/api/recetas/{id:int}/fotos-comunidad/{mid:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> BorreLaFotoDeLaComunidad([FromRoute(Name = "id")] int laRecetaId,
+        [FromRoute(Name = "mid")] int laFotoId, CancellationToken cancelacion)
+    {
+        await laMultimedia.BorreLaFotoDeLaComunidad(laRecetaId, laFotoId, cancelacion);
+        return NoContent();
+    }
+
     [HttpPut("{mid:int}/portada")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DefinaLaPortada([FromRoute(Name = "id")] int laRecetaId,

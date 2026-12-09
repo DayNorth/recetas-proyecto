@@ -3,7 +3,7 @@ using Recetas.Api.Dominio;
 
 namespace Recetas.Api.Aplicacion.Solicitudes;
 
-public record CrearReporteContenidoRequest(int? RecetaId, int? ComentarioId, string Motivo, string? Descripcion);
+public record CrearReporteContenidoRequest(int? RecetaId, int? ComentarioId, string Motivo, string? Descripcion, int? RespuestaId = null);
 public record ResolverReporteRequest(string Decision, string Resolucion);
 public record MotivoRequest(string Motivo);
 
@@ -13,8 +13,8 @@ public class CrearReporteContenidoRequestValidator : AbstractValidator<CrearRepo
 {
     public CrearReporteContenidoRequestValidator()
     {
-        RuleFor(x => x).Must(x => (x.RecetaId is not null) ^ (x.ComentarioId is not null))
-            .WithName("Objetivo").WithMessage("Indique exactamente una receta o un comentario.");
+        RuleFor(x => x).Must(x => new[] { x.RecetaId, x.ComentarioId, x.RespuestaId }.Count(elId => elId is not null) == 1)
+            .WithName("Objetivo").WithMessage("Indique exactamente una receta, un comentario o una respuesta.");
         RuleFor(x => x.Motivo).NotEmpty().WithMessage("El motivo es obligatorio.")
             .Must(elMotivo => elMotivo is not null && MotivosDeDenuncia.VALIDOS.Contains(elMotivo.Trim().ToUpperInvariant()))
             .WithMessage("Motivo inválido. Use: " + string.Join(", ", MotivosDeDenuncia.VALIDOS) + ".");

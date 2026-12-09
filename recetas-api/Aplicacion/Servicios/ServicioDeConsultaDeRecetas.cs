@@ -10,7 +10,7 @@ public class ServicioDeConsultaDeRecetas(IConsultasDeRecetas lasConsultas, IRepo
     IRepositorioDeCatalogos losCatalogos, ControlDeAccesoARecetas elControlDeAcceso, IUsuarioActual elUsuarioActual)
 {
     private const string ORDEN_RECIENTES = "recientes";
-    private static readonly string[] ORDENES_VALIDOS = [ORDEN_RECIENTES, "populares", "tiempo"];
+    private static readonly string[] ORDENES_VALIDOS = [ORDEN_RECIENTES, "populares", "tiempo", "calificacion"];
     private const int MAXIMO_DE_INGREDIENTES_EN_EL_FILTRO = 20;
     private const int LARGO_MAXIMO_DEL_TEXTO = 100;
     private const int MINIMO_DE_PORCIONES = 1;
@@ -20,7 +20,7 @@ public class ServicioDeConsultaDeRecetas(IConsultasDeRecetas lasConsultas, IRepo
     {
         var elOrden = string.IsNullOrWhiteSpace(laConsulta.Orden) ? ORDEN_RECIENTES : laConsulta.Orden.Trim().ToLowerInvariant();
         if (!ORDENES_VALIDOS.Contains(elOrden))
-            throw ExcepcionDeNegocio.PorSolicitudInvalida("Orden inválido.", "Use: recientes, populares o tiempo.");
+            throw ExcepcionDeNegocio.PorSolicitudInvalida("Orden inválido.", "Use: recientes, populares, tiempo o calificacion.");
         if (laConsulta.TiempoMaximo is <= 0)
             throw ExcepcionDeNegocio.PorSolicitudInvalida("tiempoMax debe ser mayor que 0.");
         var losIngredientes = (laConsulta.Ingredientes ?? []).Distinct().ToList();
@@ -31,13 +31,13 @@ public class ServicioDeConsultaDeRecetas(IConsultasDeRecetas lasConsultas, IRepo
         if (elTexto is not null) elTexto = Texto.LimiteElLargo(elTexto, LARGO_MAXIMO_DEL_TEXTO);
 
         var elFiltro = new FiltroDeRecetas(elTexto, laConsulta.CategoriaId, laConsulta.DificultadId, laConsulta.TiempoMaximo,
-            losIngredientes, elOrden);
+            losIngredientes, elOrden, elUsuarioActual.Id, laConsulta.ConVideo);
         var laPagina = SolicitudDePagina.Normalice(laConsulta.Pagina, laConsulta.Tamano);
         var laPaginaDeRecetas = await lasConsultas.BusqueLasRecetasPublicadas(elFiltro, laPagina, cancelacion);
 
         long? laBusquedaId = null;
         var hayCriterio = !string.IsNullOrEmpty(elTexto) || losIngredientes.Count > 0 || laConsulta.CategoriaId is not null
-                          || laConsulta.DificultadId is not null || laConsulta.TiempoMaximo is not null;
+                          || laConsulta.DificultadId is not null || laConsulta.TiempoMaximo is not null || laConsulta.ConVideo;
         if (laConsulta.Registrar && hayCriterio)
             laBusquedaId = await RegistreLaBusqueda(elFiltro, laPaginaDeRecetas.Total, cancelacion);
 

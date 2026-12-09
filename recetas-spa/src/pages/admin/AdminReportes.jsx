@@ -4,11 +4,12 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { api, consulta } from '../../api/client.js'
 import { useAvisos } from '../../components/Avisos.jsx'
 import Cargando, { ErrorCarga } from '../../components/Cargando.jsx'
+import Paginacion from '../../components/Paginacion.jsx'
 import { useCarga } from '../../hooks/useCarga.js'
 
 const num = (v) => (typeof v === 'number' ? v.toLocaleString('es-CR', { maximumFractionDigits: 2 }) : (v ?? '—'))
 
-// S-22 Reportes de actividad (RP-01 a RP-03): elegir reporte y meses, ver tabla y gráfico, descargar.
+// S-22 Reportes de actividad (RP-01 a RP-03 y RP-05): elegir reporte y meses, ver tabla y gráfico, descargar.
 export default function AdminReportes() {
   const avisar = useAvisos()
   const catalogo = useCarga(() => api.get('/api/reportes'), 'catalogo')
@@ -22,6 +23,7 @@ export default function AdminReportes() {
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
   const [medida, setMedida] = useState('')
+  const [descargas, setDescargas] = useState(0) // al cambiar, la bitácora se vuelve a cargar
 
   const definicion = catalogo.datos?.find((r) => r.tipo === tipo)
   const usa = (p) => definicion?.parametros.includes(p)
@@ -50,6 +52,7 @@ export default function AdminReportes() {
       enlace.download = nombre
       enlace.click()
       URL.revokeObjectURL(enlace.href)
+      setDescargas((n) => n + 1)
     } catch (err) { avisar(err.message, 'danger') }
   }
 
@@ -154,6 +157,41 @@ export default function AdminReportes() {
           )}
         </>
       )}
+      <Descargas key={descargas} titulos={catalogo.datos} />
     </>
+  )
+}
+
+// RP-05 Bitácora: quién descargó qué reporte y cuándo.
+function Descargas({ titulos }) {
+  const [pagina, setPagina] = useState(1)
+  const url = `/api/reportes/descargas${consulta({ pagina, tamano: 10 })}`
+  const { datos, error } = useCarga(() => api.get(url), url)
+
+  return (
+    <section className="mt-5">
+      <h2 className="h5">Descargas realizadas</h2>
+      {error && <ErrorCarga error={error} />}
+      {datos?.items.length === 0 && <p className="text-muted">Aún no se ha descargado ningún reporte.</p>}
+      {datos?.items.length > 0 && (
+        <div className="table-responsive">
+          <Table size="sm">
+            <thead><tr><th>Fecha</th><th>Reporte</th><th>Periodo</th><th>Formato</th><th>Usuario</th></tr></thead>
+            <tbody>
+              {datos.items.map((d) => (
+                <tr key={d.reporteId}>
+                  <td className="text-nowrap">{new Date(d.fechaGeneracion).toLocaleString('es-CR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                  <td>{titulos?.find((r) => r.tipo === d.tipoReporte)?.titulo ?? d.tipoReporte}</td>
+                  <td className="text-nowrap">{d.fechaInicio} a {d.fechaFin}</td>
+                  <td>{d.formato}</td>
+                  <td>{d.usuario}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      )}
+      {datos && <Paginacion pagina={datos.pagina} tamano={datos.tamano} total={datos.total} onCambio={setPagina} />}
+    </section>
   )
 }

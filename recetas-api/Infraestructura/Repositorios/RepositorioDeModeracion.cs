@@ -18,18 +18,27 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
                                  && comentario.Receta.Estado == EstadosDeLaReceta.PUBLICADA)
             .Select(comentario => (int?)comentario.UsuarioId).FirstOrDefaultAsync(cancelacion);
 
-    public Task<bool> ExisteUnaDenunciaPendiente(int elUsuarioId, int? laRecetaId, int? elComentarioId, CancellationToken cancelacion) =>
+    public Task<int?> BusqueElAutorDeLaRespuestaVisible(int laRespuestaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RespuestasComentario.AsNoTracking()
+            .Where(respuesta => respuesta.RespuestaId == laRespuestaId && respuesta.Visible && respuesta.Comentario.Visible
+                                && respuesta.Comentario.Receta.Estado == EstadosDeLaReceta.PUBLICADA)
+            .Select(respuesta => (int?)respuesta.UsuarioId).FirstOrDefaultAsync(cancelacion);
+
+    public Task<bool> ExisteUnaDenunciaPendiente(int elUsuarioId, int? laRecetaId, int? elComentarioId, CancellationToken cancelacion,
+        int? laRespuestaId = null) =>
         laBaseDeDatos.ReportesContenido.AnyAsync(denuncia => denuncia.UsuarioId == elUsuarioId && denuncia.Estado == EstadosDeLaDenuncia.PENDIENTE
-                                                             && denuncia.RecetaId == laRecetaId && denuncia.ComentarioId == elComentarioId, cancelacion);
+                                                             && denuncia.RecetaId == laRecetaId && denuncia.ComentarioId == elComentarioId
+                                                             && denuncia.RespuestaId == laRespuestaId, cancelacion);
 
     public async Task<ReporteCreadoDto> AgregueLaDenuncia(int elUsuarioId, int? laRecetaId, int? elComentarioId, string elMotivo,
-        string? laDescripcion, CancellationToken cancelacion)
+        string? laDescripcion, CancellationToken cancelacion, int? laRespuestaId = null)
     {
         var laDenuncia = new ReporteContenido
         {
             UsuarioId = elUsuarioId,
             RecetaId = laRecetaId,
             ComentarioId = elComentarioId,
+            RespuestaId = laRespuestaId,
             Motivo = elMotivo,
             Descripcion = laDescripcion,
             Estado = EstadosDeLaDenuncia.PENDIENTE
@@ -50,8 +59,9 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
         laBaseDeDatos.ReportesContenido.AsNoTracking().Where(denuncia => denuncia.Estado == elEstado)
             .OrderByDescending(denuncia => denuncia.FechaAtencion).ThenByDescending(denuncia => denuncia.ReporteContenidoId)
             .Select(denuncia => new ReporteListadoDto(denuncia.ReporteContenidoId, denuncia.Fecha, denuncia.Motivo, denuncia.Descripcion,
-                denuncia.RecetaId != null ? "RECETA" : "COMENTARIO",
-                denuncia.Receta != null ? denuncia.Receta.Titulo : (denuncia.Comentario!.Comentario1 ?? SIN_TEXTO_SOLO_CALIFICACION),
+                denuncia.RecetaId != null ? "RECETA" : denuncia.ComentarioId != null ? "COMENTARIO" : "RESPUESTA",
+                denuncia.Receta != null ? denuncia.Receta.Titulo
+                    : denuncia.Respuesta != null ? denuncia.Respuesta.Texto : (denuncia.Comentario!.Comentario1 ?? SIN_TEXTO_SOLO_CALIFICACION),
                 denuncia.Usuario.Nombre + " " + denuncia.Usuario.Apellidos, denuncia.Estado))
             .PagineLaConsulta(laPagina, cancelacion);
 
@@ -62,26 +72,31 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
             .Include(denuncia => denuncia.Receta).ThenInclude(receta => receta!.Usuario)
             .Include(denuncia => denuncia.Comentario).ThenInclude(comentario => comentario!.Usuario)
             .Include(denuncia => denuncia.Comentario).ThenInclude(comentario => comentario!.Receta)
+            .Include(denuncia => denuncia.Respuesta).ThenInclude(respuesta => respuesta!.Usuario)
+            .Include(denuncia => denuncia.Respuesta).ThenInclude(respuesta => respuesta!.Comentario).ThenInclude(comentario => comentario.Receta)
             .FirstOrDefaultAsync(denuncia => denuncia.ReporteContenidoId == laDenunciaId, cancelacion);
         if (laDenuncia is null) return null;
 
         var laRecetaId = laDenuncia.RecetaId;
         var elComentarioId = laDenuncia.ComentarioId;
+        var laRespuestaId = laDenuncia.RespuestaId;
         var lasOtras = await laBaseDeDatos.ReportesContenido.AsNoTracking()
-            .Where(otra => otra.ReporteContenidoId != laDenunciaId && otra.RecetaId == laRecetaId && otra.ComentarioId == elComentarioId)
+            .Where(otra => otra.ReporteContenidoId != laDenunciaId && otra.RecetaId == laRecetaId && otra.ComentarioId == elComentarioId
+                           && otra.RespuestaId == laRespuestaId)
             .OrderBy(otra => otra.Fecha)
             .Select(otra => new OtraDenunciaDto(otra.ReporteContenidoId, otra.Estado, otra.Motivo, otra.Fecha,
                 otra.Usuario.Nombre + " " + otra.Usuario.Apellidos))
             .ToListAsync(cancelacion);
         var elHistorial = await ProyecteElHistorial(laBaseDeDatos.Moderaciones.AsNoTracking()
-                .Where(accion => accion.RecetaId == laRecetaId && accion.ComentarioId == elComentarioId).OrderBy(accion => accion.Fecha))
+                .Where(accion => accion.RecetaId == laRecetaId && accion.ComentarioId == elComentarioId
+                                 && accion.RespuestaId == laRespuestaId).OrderBy(accion => accion.Fecha))
             .ToListAsync(cancelacion);
 
         static PersonaDto ConviertaALaPersona(Usuario elUsuario) => new(elUsuario.UsuarioId, elUsuario.Nombre + " " + elUsuario.Apellidos);
         return new ReporteDetalleDto(laDenuncia.ReporteContenidoId, laDenuncia.Estado, laDenuncia.Motivo, laDenuncia.Descripcion, laDenuncia.Fecha,
             ConviertaALaPersona(laDenuncia.Usuario), laDenuncia.Resolucion,
             laDenuncia.AtendidoPorNavigation is null ? null : laDenuncia.AtendidoPorNavigation.Nombre + " " + laDenuncia.AtendidoPorNavigation.Apellidos,
-            laDenuncia.FechaAtencion, laDenuncia.RecetaId != null ? "RECETA" : "COMENTARIO",
+            laDenuncia.FechaAtencion, laDenuncia.RecetaId != null ? "RECETA" : laDenuncia.ComentarioId != null ? "COMENTARIO" : "RESPUESTA",
             laDenuncia.Receta is null
                 ? null
                 : new RecetaModDto(laDenuncia.Receta.RecetaId, laDenuncia.Receta.Titulo, laDenuncia.Receta.Estado,
@@ -91,6 +106,11 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
                 : new ComentarioModDto(laDenuncia.Comentario.ComentarioId, laDenuncia.Comentario.RecetaId, laDenuncia.Comentario.Receta.Titulo,
                     laDenuncia.Comentario.Calificacion, laDenuncia.Comentario.Comentario1, laDenuncia.Comentario.Visible,
                     ConviertaALaPersona(laDenuncia.Comentario.Usuario)),
+            laDenuncia.Respuesta is null
+                ? null
+                : new RespuestaModDto(laDenuncia.Respuesta.RespuestaId, laDenuncia.Respuesta.Comentario.RecetaId,
+                    laDenuncia.Respuesta.Comentario.Receta.Titulo, laDenuncia.Respuesta.Texto, laDenuncia.Respuesta.Visible,
+                    ConviertaALaPersona(laDenuncia.Respuesta.Usuario)),
             lasOtras, elHistorial);
     }
 
@@ -103,7 +123,7 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
 
     public Task<ContenidoDenunciado> BusqueElContenidoDenunciado(int laDenunciaId, CancellationToken cancelacion) =>
         laBaseDeDatos.ReportesContenido.AsNoTracking().Where(denuncia => denuncia.ReporteContenidoId == laDenunciaId)
-            .Select(denuncia => new ContenidoDenunciado(denuncia.RecetaId, denuncia.ComentarioId)).FirstAsync(cancelacion);
+            .Select(denuncia => new ContenidoDenunciado(denuncia.RecetaId, denuncia.ComentarioId, denuncia.RespuestaId)).FirstAsync(cancelacion);
 
     public Task MarqueLaDenuncia(int laDenunciaId, string elEstado, string laResolucion, int elAdminId, DateTime laFecha,
         CancellationToken cancelacion) =>
@@ -117,9 +137,10 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
     {
         var laRecetaId = elContenido.RecetaId;
         var elComentarioId = elContenido.ComentarioId;
+        var laRespuestaId = elContenido.RespuestaId;
         return laBaseDeDatos.ReportesContenido
             .Where(denuncia => denuncia.Estado == EstadosDeLaDenuncia.PENDIENTE && denuncia.ReporteContenidoId != laDenunciaId
-                               && denuncia.RecetaId == laRecetaId && denuncia.ComentarioId == elComentarioId)
+                               && denuncia.RecetaId == laRecetaId && denuncia.ComentarioId == elComentarioId && denuncia.RespuestaId == laRespuestaId)
             .ExecuteUpdateAsync(cambios => cambios
                 .SetProperty(denuncia => denuncia.Estado, EstadosDeLaDenuncia.MODERADO).SetProperty(denuncia => denuncia.Resolucion, laResolucion)
                 .SetProperty(denuncia => denuncia.AtendidoPor, elAdminId).SetProperty(denuncia => denuncia.FechaAtencion, laFecha), cancelacion);
@@ -138,14 +159,22 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
     public Task<bool> ExisteElComentario(int elComentarioId, CancellationToken cancelacion) =>
         laBaseDeDatos.Comentarios.AnyAsync(comentario => comentario.ComentarioId == elComentarioId, cancelacion);
 
+    public async Task<bool> CambieLaVisibilidadDeLaRespuesta(int laRespuestaId, bool eraVisible, CancellationToken cancelacion) =>
+        await laBaseDeDatos.RespuestasComentario.Where(respuesta => respuesta.RespuestaId == laRespuestaId && respuesta.Visible == eraVisible)
+            .ExecuteUpdateAsync(cambios => cambios.SetProperty(respuesta => respuesta.Visible, !eraVisible), cancelacion) > 0;
+
+    public Task<bool> ExisteLaRespuesta(int laRespuestaId, CancellationToken cancelacion) =>
+        laBaseDeDatos.RespuestasComentario.AnyAsync(respuesta => respuesta.RespuestaId == laRespuestaId, cancelacion);
+
     public async Task AgregueLaAccionDeModeracion(int elAdminId, int? laRecetaId, int? elComentarioId, int? laDenunciaId, string laAccion,
-        string elMotivo, CancellationToken cancelacion)
+        string elMotivo, CancellationToken cancelacion, int? laRespuestaId = null)
     {
         laBaseDeDatos.Moderaciones.Add(new Moderacion
         {
             AdminId = elAdminId,
             RecetaId = laRecetaId,
             ComentarioId = elComentarioId,
+            RespuestaId = laRespuestaId,
             ReporteContenidoId = laDenunciaId,
             Accion = laAccion,
             Motivo = elMotivo
@@ -168,5 +197,5 @@ public class RepositorioDeModeracion(RecetasDbContext laBaseDeDatos) : IReposito
     private static IQueryable<HistorialDto> ProyecteElHistorial(IQueryable<Moderacion> lasAcciones) =>
         lasAcciones.Select(accion => new HistorialDto(accion.ModeracionId, accion.Fecha, accion.Admin.Nombre + " " + accion.Admin.Apellidos,
             accion.Accion, accion.Motivo, accion.RecetaId, accion.Receta != null ? accion.Receta.Titulo : null, accion.ComentarioId,
-            accion.ReporteContenidoId));
+            accion.ReporteContenidoId, accion.RespuestaId));
 }

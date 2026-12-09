@@ -30,7 +30,7 @@ public class ServicioDeConsultaDeRecetasTests
 
     private static RecetaDetalleDto UnDetalle(int elAutorId = 2, string elEstado = EstadosDeLaReceta.PUBLICADA) =>
         new(10, "Arroz", null, 1, "Platos", 1, "Fácil", 30, 4, "LOCAL", elEstado, DateTime.UtcNow, new AutorDto(elAutorId, "Ana"),
-            [], [], [], 0, 0, null, 0, null, null, null);
+            [], [], [], 0, 0, null, 0, null, null, null, null, false, false, null, [], 0, null, []);
 
     [Theory]
     [InlineData("alfabetico")]
@@ -65,6 +65,16 @@ public class ServicioDeConsultaDeRecetasTests
 
         await _consultas.Received(1).BusqueLasRecetasPublicadas(Arg.Is<FiltroDeRecetas>(f => f.Ingredientes.SequenceEqual(new[] { 1, 2, 3 })),
             Arg.Any<SolicitudDePagina>(), CT);
+    }
+
+    [Fact]
+    public async Task El_filtro_con_video_llega_al_repositorio()
+    {
+        _consultas.BusqueLasRecetasPublicadas(Arg.Any<FiltroDeRecetas>(), Arg.Any<SolicitudDePagina>(), CT).Returns(UnaPagina());
+
+        await CreeElServicio().BusqueLasRecetas(UnaConsulta() with { ConVideo = true }, CT);
+
+        await _consultas.Received(1).BusqueLasRecetasPublicadas(Arg.Is<FiltroDeRecetas>(f => f.ConVideo), Arg.Any<SolicitudDePagina>(), CT);
     }
 
     [Fact]
@@ -230,5 +240,16 @@ public class ServicioDeConsultaDeRecetasTests
         await CreeElServicio(2).ListeMisRecetas(" inactiva ", null, null, CT);
 
         await _consultas.Received(1).ListeLasRecetasDelAutor(2, "INACTIVA", Arg.Any<SolicitudDePagina>(), CT);
+    }
+
+    [Fact]
+    public async Task Se_puede_ordenar_por_calificacion_y_el_filtro_lleva_al_usuario()
+    {
+        _consultas.BusqueLasRecetasPublicadas(Arg.Any<FiltroDeRecetas>(), Arg.Any<SolicitudDePagina>(), CT).Returns(UnaPagina());
+
+        await CreeElServicio(7).BusqueLasRecetas(UnaConsulta(elOrden: " Calificacion "), CT);
+
+        await _consultas.Received(1).BusqueLasRecetasPublicadas(Arg.Is<FiltroDeRecetas>(f => f.Orden == "calificacion" && f.UsuarioId == 7),
+            Arg.Any<SolicitudDePagina>(), CT);
     }
 }
