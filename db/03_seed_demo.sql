@@ -1,5 +1,5 @@
 -- =====================================================================
---  Genera 12 recetas, 40 usuarios demo y 6 meses de actividad
+--  Genera 12 recetas, 1 usuario demo y 6 meses de actividad
 --  (mayo a octubre de 2026) con una "historia" para que los reportes
 --  sirvan para tomar decisiones. Usa setseed(): siempre da lo mismo.
 --
@@ -15,29 +15,30 @@
 --    * Una visita el 30-sep a las 20:00 (hora CR) = 1-oct en UTC: prueba
 --      de que el corte de mes usa la zona horaria de Costa Rica.
 --
---  Usuarios demo: usuario1@demo.com ... usuario40@demo.com / Usuario123*
+--  Usuario demo: usuario1@demo.com / Usuario123*
 -- =====================================================================
 
 SET timezone = 'America/Costa_Rica';
 
 -- ---------------------------------------------------------------------
--- Limpieza de datos de demostración (los catálogos y los 3 usuarios base
--- de 02_seed_catalogos.sql se conservan)
+-- Limpieza: se conservan los catálogos y los 3 usuarios base de
+-- 02_seed_catalogos.sql; se borra cualquier otro usuario
 -- ---------------------------------------------------------------------
 TRUNCATE TABLE moderaciones, reportes_contenido, interacciones_receta, visitas_receta, busquedas, me_gusta, favoritos, comentarios, compartidos,
                lista_compra_items, listas_compras, receta_multimedia, receta_pasos,
-               receta_ingredientes, recetas, ingredientes, noticias
+               receta_ingredientes, recetas, ingredientes, noticias, reportes_generados
     RESTART IDENTITY;
-DELETE FROM usuarios WHERE correo LIKE '%@demo.com';
+-- Solo quedan los 3 usuarios base; el usuario demo se vuelve a crear abajo.
+DELETE FROM usuarios
+WHERE correo NOT IN ('admin@recetas.com', 'maria@correo.com', 'jose@correo.com');
 
 -- ---------------------------------------------------------------------
--- Usuarios demo
+-- Usuario demo
 -- ---------------------------------------------------------------------
 INSERT INTO usuarios (rol_id, nombre, apellidos, correo, password_hash, fecha_registro)
-SELECT 2, 'Usuario' || n, 'Demo', 'usuario' || n || '@demo.com',
-       '$2b$10$BTsg7bkOlFk1ccdIQyOqz.ZchYIUDqvSy7pY6oabvQT1oQ6lWD7PW',
-       timestamptz '2026-04-20 10:00'
-FROM generate_series(1, 40) n;
+VALUES (2, 'Usuario1', 'Demo', 'usuario1@demo.com',
+        '$2b$10$BTsg7bkOlFk1ccdIQyOqz.ZchYIUDqvSy7pY6oabvQT1oQ6lWD7PW',
+        timestamptz '2026-04-20 10:00');
 
 -- ---------------------------------------------------------------------
 -- Ingredientes (ids 1..30 en este orden)
@@ -314,19 +315,21 @@ VALUES (1, NULL, '2026-09-30 20:00:00-06');
 
 -- Moderación de ejemplo: 2 denuncias pendientes y 1 ya atendida (comentario oculto)
 INSERT INTO reportes_contenido (usuario_id, receta_id, comentario_id, motivo, descripcion)
-SELECT (SELECT usuario_id FROM usuarios WHERE correo = 'usuario5@demo.com'), 8, NULL, 'INCORRECTO',
+SELECT (SELECT usuario_id FROM usuarios WHERE correo = 'maria@correo.com'), 8, NULL, 'INCORRECTO',
        'Las cantidades de arroz y pollo no corresponden a las porciones indicadas.';
 INSERT INTO reportes_contenido (usuario_id, receta_id, comentario_id, motivo, descripcion)
-SELECT (SELECT usuario_id FROM usuarios WHERE correo = 'usuario6@demo.com'), NULL,
-       (SELECT MIN(comentario_id) FROM comentarios WHERE receta_id = 8), 'OFENSIVO', NULL;
+SELECT u.usuario_id, NULL,
+       (SELECT MIN(comentario_id) FROM comentarios WHERE usuario_id <> u.usuario_id), 'OFENSIVO', NULL
+FROM usuarios u WHERE u.correo = 'jose@correo.com';
 
 INSERT INTO comentarios (usuario_id, receta_id, calificacion, comentario, visible)
 SELECT usuario_id, 2, 1, 'Mensaje de spam con enlaces externos', FALSE
-FROM usuarios WHERE correo = 'usuario40@demo.com'
-ON CONFLICT (usuario_id, receta_id) DO NOTHING;
+FROM usuarios WHERE correo = 'usuario1@demo.com'
+ON CONFLICT (usuario_id, receta_id) DO UPDATE
+    SET calificacion = 1, comentario = EXCLUDED.comentario, visible = FALSE;
 
 INSERT INTO reportes_contenido (usuario_id, receta_id, comentario_id, motivo, estado, resolucion, atendido_por, fecha_atencion)
-SELECT (SELECT usuario_id FROM usuarios WHERE correo = 'usuario7@demo.com'), NULL, c.comentario_id, 'SPAM',
+SELECT (SELECT usuario_id FROM usuarios WHERE correo = 'maria@correo.com'), NULL, c.comentario_id, 'SPAM',
        'MODERADO', 'Comentario con enlaces publicitarios; se oculta.',
        (SELECT usuario_id FROM usuarios WHERE correo = 'admin@recetas.com'), now()
 FROM comentarios c WHERE c.visible = FALSE LIMIT 1;
@@ -339,8 +342,8 @@ FROM reportes_contenido rc WHERE rc.estado = 'MODERADO';
 -- Comentario SIN calificación (la calificación es opcional)
 INSERT INTO comentarios (usuario_id, receta_id, calificacion, comentario)
 SELECT usuario_id, 1, NULL, 'Yo le agrego un poco de natilla al servir.'
-FROM usuarios WHERE correo = 'usuario39@demo.com'
-ON CONFLICT (usuario_id, receta_id) DO NOTHING;
+FROM usuarios WHERE correo = 'jose@correo.com'
+ON CONFLICT (usuario_id, receta_id) DO UPDATE SET calificacion = NULL, comentario = EXCLUDED.comentario;
 
 -- Una lista de compras de ejemplo (la que generaría la transacción de la API)
 INSERT INTO listas_compras (usuario_id, nombre)

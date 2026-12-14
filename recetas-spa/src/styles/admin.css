@@ -1,0 +1,33 @@
+.kpi {
+  border-left: 4px solid var(--kpi-color, var(--recetas-verde)) !important;
+}
+.kpi .valor {
+  font-family: var(--recetas-serif);
+  font-size: 2.25rem;
+  line-height: 1;
+}
+.kpi-alta {
+  --kpi-color: #dc3545;
+}
+.kpi-media {
+  --kpi-color: #ffc107;
+}
+.kpi-info {
+  --kpi-color: #0dcaf0;
+}
+.tablero-grafico .recharts-default-tooltip {
+  border-radius: 12px;
+  border-color: var(--recetas-linea) !important;
+  font-size: 13px;
+}
+
+.selector-medida {
+  max-width: 260px;
+}
+.grafico-reporte {
+  width: 100%;
+  height: 340px;
+}
+.buscador-usuarios {
+  max-width: 22rem;
+}

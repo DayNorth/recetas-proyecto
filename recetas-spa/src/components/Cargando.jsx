@@ -9,7 +9,6 @@ export default function Cargando() {
   )
 }
 
-/** Error de una carga: muestra el mensaje del API. */
 export function ErrorCarga({ error }) {
   return <Alert variant="danger">{error?.message ?? 'Ocurrió un error.'}</Alert>
 }

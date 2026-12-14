@@ -1,31 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useCarga } from '../hooks/useCarga.js'
 
-// Llama a GET /api/health: comprueba la cadena navegador -> nginx -> API -> PostgreSQL.
+// Página de diagnóstico: muestra si el API y la base de datos responden.
 export default function Estado() {
-  const [datos, setDatos] = useState(null)
-  const [error, setError] = useState(null)
+  const { datos, cargando, error } = useCarga('/health')
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setDatos)
-      .catch((e) => setError(e.message))
-  }, [])
-
-  if (error) return <p role="alert">No se pudo contactar la API: {error}</p>
-  if (!datos) return <p>Comprobando…</p>
+  if (cargando) return <p>Comprobando…</p>
+  if (error) return <p role="alert">No se pudo contactar la API: {error.message}</p>
 
   const bd = datos.baseDeDatos
   return (
     <section>
       <h2>Estado del sistema</h2>
       <ul>
-        <li>API: <strong>{datos.estado}</strong></li>
-        <li>Base de datos conectada: <strong>{bd.conectada ? 'sí' : 'no'}</strong></li>
+        <li>
+          API: <strong>{datos.estado}</strong>
+        </li>
+        <li>
+          Base de datos conectada: <strong>{bd.conectada ? 'sí' : 'no'}</strong>
+        </li>
         <li>Versión: {bd.version}</li>
         <li>Tablas: {bd.tablas}</li>
-        <li>Recetas: {bd.recetas} · Usuarios: {bd.usuarios}</li>
-        <li>Receta más vista (mayo a octubre): #{bd.recetaMasVistaEnElRango}</li>
+        <li>
+          Recetas: {bd.recetas} · Usuarios: {bd.usuarios}
+        </li>
       </ul>
     </section>
   )

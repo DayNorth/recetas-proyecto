@@ -1,22 +1,46 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import api from '../api/api.js'
 
-/**
- * Carga datos al montar y cuando cambia `clave` (normalmente la URL).
- * Devuelve { datos, error, cargando, recargar }.
- */
-export function useCarga(cargar, clave) {
-  const [estado, setEstado] = useState({ datos: null, error: null, cargando: true })
+// Hace un GET al API y devuelve { datos, cargando, error, recargar }.
+// Vuelve a cargar cada vez que cambian la url o los parámetros.
+export function useCarga(url, parametros) {
+  const [datos, setDatos] = useState(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
+  const [recargas, setRecargas] = useState(0)
 
-  const ejecutar = useCallback(() => {
-    let vigente = true
-    setEstado((e) => ({ ...e, cargando: true, error: null }))
-    cargar()
-      .then((datos) => vigente && setEstado({ datos, error: null, cargando: false }))
-      .catch((error) => vigente && setEstado({ datos: null, error, cargando: false }))
-    return () => { vigente = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave])
+  // Los parámetros se comparan como texto para no recargar en cada render.
+  const parametrosTexto = JSON.stringify(parametros)
 
-  useEffect(ejecutar, [ejecutar])
-  return { ...estado, recargar: ejecutar }
+  useEffect(() => {
+    // Si el componente cambia de url antes de que llegue la respuesta, se ignora la respuesta vieja.
+    let ignorar = false
+
+    setCargando(true)
+    setError(null)
+    api
+      .get(url, { params: parametros })
+      .then((respuesta) => {
+        if (!ignorar) setDatos(respuesta.data)
+      })
+      .catch((err) => {
+        if (!ignorar) {
+          setDatos(null)
+          setError(err)
+        }
+      })
+      .finally(() => {
+        if (!ignorar) setCargando(false)
+      })
+
+    return () => {
+      ignorar = true
+    }
+  }, [url, parametrosTexto, recargas])
+
+  function recargar() {
+    setRecargas(recargas + 1)
+  }
+
+  return { datos, cargando, error, recargar }
 }

@@ -1,40 +1,51 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { alExpirarSesion, api, guardarToken, leerToken } from '../api/client.js'
+import { createContext, useContext, useEffect, useState } from 'react'
+import api from '../api/api.js'
 
 const AuthContext = createContext(null)
-export const useAuth = () => useContext(AuthContext)
+
+export function useAuth() {
+  return useContext(AuthContext)
+}
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null)
-  const [listo, setListo] = useState(false) // false mientras se valida el token guardado
+  const [cargando, setCargando] = useState(true)
 
-  const salir = useCallback(() => {
-    guardarToken(null)
-    setUsuario(null)
-  }, [])
-
-  // Al cargar: si hay token, GET /auth/me confirma que sigue vigente.
   useEffect(() => {
-    alExpirarSesion(salir)
-    if (!leerToken()) { setListo(true); return }
-    api.get('/api/auth/me').then(setUsuario).catch(salir).finally(() => setListo(true))
-  }, [salir])
-
-  const entrar = useCallback(async (correo, password) => {
-    const r = await api.post('/api/auth/login', { correo, password })
-    guardarToken(r.token)
-    setUsuario(r.usuario)
-    return r.usuario
+    if (!localStorage.getItem('token')) {
+      setCargando(false)
+      return
+    }
+    api
+      .get('/auth/me')
+      .then((respuesta) => setUsuario(respuesta.data))
+      .catch(() => localStorage.removeItem('token'))
+      .finally(() => setCargando(false))
   }, [])
 
-  const cerrarSesion = useCallback(async () => {
-    try { await api.post('/api/auth/logout') } catch { /* igual se cierra en el cliente */ }
-    salir()
-  }, [salir])
+  async function iniciarSesion(correo, password) {
+    const respuesta = await api.post('/auth/login', { correo, password })
+    localStorage.setItem('token', respuesta.data.token)
+    setUsuario(respuesta.data.usuario)
+  }
 
-  const valor = useMemo(
-    () => ({ usuario, listo, entrar, cerrarSesion, actualizarUsuario: setUsuario, esAdmin: usuario?.rol === 'ADMIN' }),
-    [usuario, listo, entrar, cerrarSesion],
+  async function cerrarSesion() {
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      // Aunque el servidor falle, la sesión se cierra en el navegador.
+    }
+    localStorage.removeItem('token')
+    setUsuario(null)
+  }
+
+  const esAdmin = usuario?.rol === 'ADMIN'
+
+  return (
+    <AuthContext.Provider
+      value={{ usuario, setUsuario, esAdmin, cargando, iniciarSesion, cerrarSesion }}
+    >
+      {children}
+    </AuthContext.Provider>
   )
-  return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }

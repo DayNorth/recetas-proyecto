@@ -1,0 +1,90 @@
+.tarjeta-receta {
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.tarjeta-receta:hover {
+  box-shadow: var(--sombra-2) !important;
+  transform: translateY(-2px);
+}
+.tarjeta-receta img {
+  transition: transform 0.4s;
+}
+.tarjeta-receta:hover img {
+  transform: scale(1.04);
+}
+.tarjeta-receta {
+  border: 0 !important;
+}
+.tarjeta-receta .card-title a {
+  font-family: var(--recetas-serif);
+}
+.tarjeta-receta:hover .card-title a {
+  color: var(--recetas-verde) !important;
+}
+.tarjeta-receta .tarjeta-ver {
+  transition: transform 0.2s;
+}
+.tarjeta-receta:hover .tarjeta-ver {
+  transform: translateX(3px);
+}
+.tarjeta-acciones {
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 0.75rem;
+  pointer-events: none;
+}
+.tarjeta-favorito {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3e4941;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(4px);
+  transition: transform 0.2s;
+}
+.tarjeta-favorito:hover {
+  transform: scale(1.1);
+  color: #ba1a1a;
+}
+.tarjeta-favorito.activo {
+  color: #ba1a1a;
+}
+.pastilla-categoria {
+  background: #2f312e;
+  color: #f2f1ed;
+  font-size: 0.7rem;
+  padding: 0.3rem 0.65rem;
+}
+.dificultad-facil,
+.dificultad-media,
+.dificultad-dificil {
+  font-size: 0.7rem;
+  padding: 0.3rem 0.65rem;
+}
+.dificultad-facil {
+  background: #a2f4c0;
+  color: #005230;
+}
+.dificultad-media {
+  background: #fef3c7;
+  color: #78350f;
+}
+.dificultad-dificil {
+  background: #ffdad6;
+  color: #93000a;
+}
+.tarjeta-portada {
+  background: #efeeea;
+}
+.tarjeta-separador {
+  border-color: var(--recetas-linea);
+  opacity: 1;
+}

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useState } from 'react'
 import { Toast, ToastContainer } from 'react-bootstrap'
 
 const AvisosContext = createContext(() => {})
-/** const avisar = useAvisos(); avisar('Guardado'); avisar('Falló', 'danger') */
+/** Uso: const avisar = useAvisos(); avisar('Guardado'); avisar('Falló', 'danger') */
 export const useAvisos = () => useContext(AvisosContext)
 
 export function AvisosProvider({ children }) {
@@ -17,7 +17,7 @@ export function AvisosProvider({ children }) {
   return (
     <AvisosContext.Provider value={avisar}>
       {children}
-      <ToastContainer position="bottom-end" className="p-3" style={{ position: 'fixed', zIndex: 2000 }}>
+      <ToastContainer position="bottom-end" containerPosition="fixed" className="avisos p-3">
         {avisos.map((a) => (
           <Toast key={a.id} bg={a.tipo} delay={5000} autohide onClose={() => quitar(a.id)}>
             <Toast.Body className={a.tipo === 'warning' ? '' : 'text-white'}>{a.texto}</Toast.Body>

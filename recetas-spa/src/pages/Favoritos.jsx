@@ -1,47 +1,70 @@
 import { Badge, Button, Card } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
-import { api, urlArchivo } from '../api/client.js'
+import api from '../api/api.js'
 import { useAvisos } from '../components/Avisos.jsx'
 import Cargando, { ErrorCarga } from '../components/Cargando.jsx'
 import { useCarga } from '../hooks/useCarga.js'
+import { urlArchivo } from '../utils/archivos.js'
 
-// S-10 Favoritos (IN-05, IN-04). Las recetas que ya no están disponibles se muestran atenuadas y se pueden quitar.
 export default function Favoritos() {
   const avisar = useAvisos()
-  const { datos, error, cargando, recargar } = useCarga(() => api.get('/api/favoritos'), 'favoritos')
+  const { datos, cargando, error, recargar } = useCarga('/favoritos', { tamano: 50 })
+  const favoritos = datos?.items
 
-  const quitar = async (f) => {
+  async function quitar(receta) {
     try {
-      await api.del(`/api/recetas/${f.recetaId}/favorito`)
+      await api.delete(`/recetas/${receta.recetaId}/favorito`)
       recargar()
-    } catch (e) { avisar(e.message, 'danger') }
+    } catch (err) {
+      avisar(err.message, 'danger')
+    }
   }
-
-  const lista = Array.isArray(datos) ? datos : datos?.items
 
   return (
     <>
       <h1 className="h3 mb-3">Mis favoritos</h1>
       {cargando && <Cargando />}
       {error && <ErrorCarga error={error} />}
-      {lista?.length === 0 && <p className="text-muted">Aún no tiene favoritos. Explore el <Link to="/">catálogo</Link>.</p>}
+      {favoritos?.length === 0 && (
+        <p className="text-muted">
+          Aún no tiene favoritos. Explore el <Link to="/">catálogo</Link>.
+        </p>
+      )}
+
       <div className="rejilla-recetas">
-        {lista?.map((f) => (
-          <div key={f.recetaId}>
-            <Card className={`h-100 shadow-sm ${f.disponible ? '' : 'opacity-50'}`}>
-              {f.portada
-                ? <Card.Img variant="top" src={urlArchivo(f.portada)} alt="" className="portada" loading="lazy" />
-                : <div className="portada portada-vacia" aria-hidden="true">🍽️</div>}
-              <Card.Body className="d-flex flex-column">
-                <Card.Title as="h3" className="h6">
-                  {f.disponible ? <Link to={`/recetas/${f.recetaId}`}>{f.titulo}</Link> : f.titulo}
-                </Card.Title>
-                {f.categoria && <div className="mb-2"><Badge bg="secondary">{f.categoria}</Badge></div>}
-                {!f.disponible && <p className="small text-muted mb-2">Ya no está disponible.</p>}
-                <Button size="sm" variant="outline-danger" className="mt-auto align-self-start" onClick={() => quitar(f)}>Quitar de favoritos</Button>
-              </Card.Body>
-            </Card>
-          </div>
+        {favoritos?.map((receta) => (
+          <Card key={receta.recetaId} className={receta.disponible ? 'h-100' : 'h-100 opacity-50'}>
+            {receta.portada ? (
+              <Card.Img variant="top" src={urlArchivo(receta.portada)} alt="" className="portada" />
+            ) : (
+              <div className="portada portada-vacia">🍽️</div>
+            )}
+            <Card.Body className="d-flex flex-column">
+              <Card.Title as="h3" className="h6">
+                {receta.disponible ? (
+                  <Link to={`/recetas/${receta.recetaId}`}>{receta.titulo}</Link>
+                ) : (
+                  receta.titulo
+                )}
+              </Card.Title>
+              {receta.categoria && (
+                <div className="mb-2">
+                  <Badge bg="secondary">{receta.categoria}</Badge>
+                </div>
+              )}
+              {!receta.disponible && (
+                <p className="small text-muted mb-2">Ya no está disponible.</p>
+              )}
+              <Button
+                size="sm"
+                variant="outline-danger"
+                className="mt-auto align-self-start"
+                onClick={() => quitar(receta)}
+              >
+                Quitar de favoritos
+              </Button>
+            </Card.Body>
+          </Card>
         ))}
       </div>
     </>

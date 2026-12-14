@@ -1,23 +1,26 @@
 import { Form } from 'react-bootstrap'
 
-/**
- * Mensaje de un campo a partir del ProblemDetails de validación ({ errors: { Nombre: [..] } }).
- * Compara sin distinguir mayúsculas: el API devuelve "Nombre", el formulario usa "nombre".
- */
+// Busca el mensaje de error de un campo en la respuesta del API.
+// Se compara en minúsculas porque el API responde "Nombre" y el formulario usa "nombre".
+// Con "ingredientes[0]" devuelve el primer error de esa fila (por ejemplo "ingredientes[0].cantidad").
 export function errorDe(error, campo) {
-  const errores = error?.errores ?? {}
-  const clave = Object.keys(errores).find((k) => k.toLowerCase() === campo.toLowerCase())
-  return clave ? errores[clave][0] : undefined
+  if (!error?.errores) return undefined
+  const buscado = campo.toLowerCase()
+  for (const clave in error.errores) {
+    if (clave.toLowerCase().startsWith(buscado)) {
+      return error.errores[clave][0]
+    }
+  }
+  return undefined
 }
 
-/** Etiqueta + control + mensaje de error. `children` es el control (Form.Control, Form.Select…). */
 export default function Campo({ id, etiqueta, error, ayuda, children }) {
   return (
     <Form.Group className="mb-3" controlId={id}>
       {etiqueta && <Form.Label>{etiqueta}</Form.Label>}
       {children}
       {ayuda && !error && <Form.Text muted>{ayuda}</Form.Text>}
-      {error && <div className="text-danger small mt-1" role="alert">{error}</div>}
+      {error && <div className="text-danger small mt-1">{error}</div>}
     </Form.Group>
   )
 }
