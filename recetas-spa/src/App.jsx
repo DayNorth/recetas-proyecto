@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Layout from './components/Layout.jsx'
+import Layout from './components/layout/Layout.jsx'
 import RutaProtegida from './components/RutaProtegida.jsx'
 import AdminCategorias from './pages/admin/AdminCategorias.jsx'
 import AdminModeracion from './pages/admin/AdminModeracion.jsx'
@@ -21,8 +21,6 @@ import Noticias, { DetalleNoticia } from './pages/Noticias.jsx'
 import Perfil from './pages/Perfil.jsx'
 import Registro from './pages/Registro.jsx'
 
-// Acceso por ruta: público · RutaProtegida (sesión) · RutaProtegida soloAdmin (rol ADMIN).
-// El servidor vuelve a validar todo: esto solo evita mostrar pantallas que igual darían 401/403.
 export default function App() {
   return (
     <Routes>

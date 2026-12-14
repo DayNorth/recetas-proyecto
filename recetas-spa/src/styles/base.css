@@ -1,0 +1,162 @@
+/* Variables de marca y ajustes globales sobre Bootstrap */
+:root {
+  --recetas-verde: #198754;
+  --recetas-verde-oscuro: #146c43;
+  --recetas-bosque: #173126;
+  --recetas-crema: #faf9f5;
+  --recetas-linea: #e7e3d8;
+  --recetas-lavado: #eef8f2;
+  --recetas-serif: 'Newsreader', Georgia, serif;
+  --sombra-1: 0 2px 8px -2px rgba(23, 49, 38, 0.06), 0 1px 3px rgba(23, 49, 38, 0.04);
+  --sombra-2: 0 10px 24px -4px rgba(23, 49, 38, 0.1), 0 4px 8px -2px rgba(23, 49, 38, 0.05);
+
+  --bs-font-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bs-body-bg: var(--recetas-crema);
+  --bs-body-color: #243129;
+  --bs-border-color: var(--recetas-linea);
+  --bs-border-radius: 0.75rem;
+  --bs-border-radius-lg: 1rem;
+  --bs-primary: #198754;
+  --bs-primary-rgb: 25, 135, 84;
+  --bs-link-color: #146c43;
+  --bs-link-color-rgb: 20, 108, 67;
+  --bs-link-hover-color: #0f5836;
+  --bs-link-hover-color-rgb: 15, 88, 54;
+}
+
+h1,
+h2,
+h3,
+h4,
+.h1,
+.h2,
+.h3,
+.h4,
+.display-4,
+.display-5,
+.display-6,
+.titulo-serif {
+  font-family: var(--recetas-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--recetas-bosque);
+}
+
+.btn {
+  --bs-btn-border-radius: 50rem;
+  --bs-btn-font-weight: 600;
+}
+.btn-primary {
+  --bs-btn-bg: #198754;
+  --bs-btn-border-color: #198754;
+  --bs-btn-hover-bg: #146c43;
+  --bs-btn-hover-border-color: #146c43;
+  --bs-btn-active-bg: #0f5836;
+  --bs-btn-active-border-color: #0f5836;
+  --bs-btn-disabled-bg: #198754;
+  --bs-btn-disabled-border-color: #198754;
+}
+.form-control,
+.form-select {
+  border-radius: 0.75rem;
+}
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: #75b798;
+  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.15);
+}
+.form-check-input:checked {
+  background-color: #198754;
+  border-color: #198754;
+}
+
+@media (min-width: 1200px) {
+  .app-header .container,
+  .app-main.container,
+  .app-footer .container,
+  .barra-ruta .container {
+    max-width: min(1680px, 94vw);
+  }
+}
+.rejilla-recetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.25rem;
+}
+
+.paginacion-boton {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #1b1c1a;
+  font-weight: 600;
+  font-size: 0.875rem;
+  box-shadow: var(--sombra-1);
+}
+.paginacion-boton:hover:not(:disabled) {
+  background: #efeeea;
+}
+.paginacion-boton.activa {
+  background: var(--recetas-verde);
+  color: #fff;
+}
+.paginacion-boton:disabled {
+  opacity: 0.4;
+}
+.portada {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.portada-vacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  background: #f1efe8;
+}
+.miniatura {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+.miniatura-card {
+  height: 100px;
+  object-fit: cover;
+}
+.foto-perfil {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  font-size: 3rem;
+}
+
+.app-main .card {
+  border-color: var(--recetas-linea);
+  box-shadow: var(--sombra-1);
+}
+.app-main h1.h3 {
+  border-left: 4px solid var(--recetas-verde);
+  padding-left: 0.75rem;
+}
+.app-main .table-responsive {
+  background: #fff;
+  border: 1px solid var(--recetas-linea);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  box-shadow: var(--sombra-1);
+}
+
+.texto-estrella {
+  color: #e8a317;
+}
+.texto-holgado {
+  line-height: 1.6;
+}
+.avisos {
+  z-index: 2000;
+}
